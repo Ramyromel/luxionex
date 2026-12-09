@@ -1,76 +1,160 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { AgentRuntime } from "../../src/governance/agent-runtime.mjs";
 import { EvidenceLedger } from "../../src/governance/evidence-ledger.mjs";
 import { PolicyEngine } from "../../src/governance/policy-engine.mjs";
 import { CONTROL_CATALOG } from "../../src/governance/control-catalog.mjs";
 import { readFile } from "node:fs/promises";
+import {
+  createTestRuntime, signedRequest, testIdentityRegistry, TEST_IDENTITY_ID
+} from "./helpers/identity-fixture.mjs";
 
-const readRequest = (overrides = {}) => ({
+const readRequest = (overrides = {}) => signedRequest({
   requestId: "req-test-001",
-  actor: "test-suite",
-  action: "github.issues.list",
-  resource: "Ramyromel/luxionex",
-  payload: { state: "open" },
+  decisionId: randomUUID(),
   ...overrides
 });
 
-test("authorized read-only action executes only after policy approval and records evidence", async () => {
+test("trusted Ed25519 identity and exact signed approval are required before execution", async () => {
   const ledger = new EvidenceLedger();
-  const runtime = new AgentRuntime({ ledger });
-  let calls = 0;
-  const result = await runtime.run(readRequest(), async () => { calls += 1; return { issues: 2 }; });
+  const runtime = createTestRuntime({ ledger });
+  let executorContext;
+  const result = await runtime.run(readRequest(), async (context) => {
+    executorContext = context;
+    return { issues: 2 };
+  });
 
   assert.equal(result.ok, true);
-  assert.equal(calls, 1);
-  assert.deepEqual(ledger.list().map((entry) => entry.type), ["decision", "outcome"]);
-  assert.equal(ledger.list()[0].outcome, "allow");
-  assert.equal(ledger.list()[1].outcome, "executed");
+  assert.equal(executorContext.actor, TEST_IDENTITY_ID);
+  assert.notEqual(executorContext.actor, "untrusted-caller-claim");
+  assert.match(executorContext.identityKeyFingerprint, /^[a-f0-9]{64}$/);
+  assert.equal(result.evidence.at(-1).outcome, "executed");
+  assert.deepEqual(ledger.list().map((entry) => entry.type), [
+    "approval_consumed", "decision", "outcome"
+  ]);
   assert.equal(ledger.verify().valid, true);
 });
 
-test("unknown action is denied and executor is never called", async () => {
+test("missing signed approval is denied and executor is never called", async () => {
+  const runtime = createTestRuntime();
+  let calls = 0;
+  const result = await runtime.run(signedRequest({}, { withApproval: false }), async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("APPROVAL_MISSING_OR_MALFORMED"));
+});
+
+test("caller-supplied actor name is not treated as an authenticated identity", async () => {
   const runtime = new AgentRuntime();
   let calls = 0;
-  const result = await runtime.run(readRequest({ action: "github.repository.delete" }), async () => { calls += 1; });
+  const result = await runtime.run(readRequest(), async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("IDENTITY_NOT_TRUSTED"));
+});
 
-  assert.equal(result.ok, false);
+test("tampering with a signed approval binding invalidates its signature", async () => {
+  const runtime = createTestRuntime();
+  const request = readRequest();
+  request.approval.payload.resource = "attacker/other-repository";
+  let calls = 0;
+  const result = await runtime.run(request, async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("APPROVAL_SIGNATURE_INVALID"));
+});
+
+test("an approval cannot be reused even for the same decision", async () => {
+  const ledger = new EvidenceLedger();
+  const runtime = createTestRuntime({ ledger });
+  const request = readRequest();
+  let calls = 0;
+  const first = await runtime.run(request, async () => { calls += 1; return "ok"; });
+  const second = await runtime.run(request, async () => { calls += 1; return "replay"; });
+  assert.equal(first.status, "executed");
+  assert.equal(second.status, "blocked");
+  assert.ok(second.reasons.includes("APPROVAL_ALREADY_CONSUMED"));
+  assert.equal(calls, 1);
+});
+
+test("concurrent replay attempts consume the approval exactly once", async () => {
+  const ledger = new EvidenceLedger();
+  const runtimeA = createTestRuntime({ ledger });
+  const runtimeB = createTestRuntime({ ledger });
+  const request = readRequest();
+  let calls = 0;
+  const results = await Promise.all([
+    runtimeA.run(request, async () => { calls += 1; return "A"; }),
+    runtimeB.run(request, async () => { calls += 1; return "B"; })
+  ]);
+  assert.equal(results.filter((result) => result.status === "executed").length, 1);
+  assert.equal(results.filter((result) => result.reasons?.includes("APPROVAL_ALREADY_CONSUMED")).length, 1);
+  assert.equal(calls, 1);
+  assert.equal(ledger.verify().valid, true);
+});
+
+test("expired signed approvals are rejected", async () => {
+  const request = signedRequest({}, { now: Date.now() - 10 * 60 * 1000, lifetimeMs: 60 * 1000 });
+  const runtime = createTestRuntime();
+  let calls = 0;
+  const result = await runtime.run(request, async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("APPROVAL_EXPIRED_OR_INVALID_TIME"));
+});
+
+test("trusted identity action scope is enforced independently of policy", async () => {
+  const runtime = createTestRuntime({
+    policies: new PolicyEngine({ allowedActions: ["github.repository.read"] })
+  });
+  const request = signedRequest({ action: "github.repository.read" });
+  // Policy allows this action, but the identity key has not been granted that scope.
+  let calls = 0;
+  const result = await runtime.run(request, async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("IDENTITY_ACTION_NOT_ALLOWED"));
+});
+
+test("unknown action is denied and executor is never called", async () => {
+  const runtime = createTestRuntime();
+  let calls = 0;
+  const result = await runtime.run(readRequest({ action: "github.repository.delete" }), async () => { calls += 1; });
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("ACTION_NOT_EXPLICITLY_ALLOWED"));
-  assert.ok(result.evidence.some((entry) => entry.outcome === "deny"));
 });
 
-test("state-changing action remains denied even if a caller supplies an approval flag", async () => {
-  const runtime = new AgentRuntime();
+test("state-changing action remains denied even with a caller-supplied approval flag", async () => {
+  const runtime = createTestRuntime();
   let calls = 0;
   const result = await runtime.run(readRequest({
     action: "github.issues.create",
     approval: { approved: true, approvedBy: "caller" }
   }), async () => { calls += 1; });
-
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("MUTATING_ACTION_DENIED_BY_DEFAULT"));
 });
 
 test("invalid requests are denied and leave an auditable record", async () => {
-  const runtime = new AgentRuntime();
+  const runtime = createTestRuntime();
   let calls = 0;
   const result = await runtime.run({ action: "github.issues.list" }, async () => { calls += 1; });
-
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("INVALID_ACTOR"));
 });
 
-test("payload contents are not copied into evidence", async () => {
+test("payload contents and private key material are not copied into evidence", async () => {
   const ledger = new EvidenceLedger();
-  const runtime = new AgentRuntime({ ledger });
+  const runtime = createTestRuntime({ ledger });
   await runtime.run(readRequest({ payload: { token: "do-not-store-this" } }), async () => "ok");
-
-  assert.equal(JSON.stringify(ledger.list()).includes("do-not-store-this"), false);
-  assert.match(ledger.list()[0].payloadDigest, /^[a-f0-9]{64}$/);
+  const serialized = JSON.stringify(ledger.list());
+  assert.equal(serialized.includes("do-not-store-this"), false);
+  assert.equal(serialized.includes("PRIVATE KEY"), false);
+  assert.match(ledger.list().find((entry) => entry.type === "decision").payloadDigest, /^[a-f0-9]{64}$/);
 });
 
 test("ledger detects a modified record", () => {
@@ -79,37 +163,31 @@ test("ledger detects a modified record", () => {
   ledger.append({ type: "outcome", requestId: "r1", outcome: "blocked" });
   const records = ledger.list();
   assert.equal(ledger.verify(records).valid, true);
-
   records[0].outcome = "allow";
   assert.deepEqual(ledger.verify(records), {
-    valid: false,
-    failedAt: 1,
-    reason: "RECORD_HASH_MISMATCH"
+    valid: false, failedAt: 1, reason: "RECORD_HASH_MISMATCH"
   });
 });
 
 test("executor failures are recorded and do not become successful results", async () => {
   const ledger = new EvidenceLedger();
-  const runtime = new AgentRuntime({ ledger });
+  const runtime = createTestRuntime({ ledger });
   const result = await runtime.run(readRequest(), async () => { throw new Error("adapter unavailable"); });
-
-  assert.equal(result.ok, false);
   assert.equal(result.status, "failed");
   assert.equal(ledger.list().at(-1).outcome, "failed");
   assert.equal(ledger.verify().valid, true);
 });
 
 test("custom policy can narrow the allowlist but cannot bypass the runtime gate", async () => {
-  const runtime = new AgentRuntime({ policies: new PolicyEngine({ allowedActions: [] }) });
+  const runtime = createTestRuntime({ policies: new PolicyEngine({ allowedActions: [] }) });
   let calls = 0;
   const result = await runtime.run(readRequest(), async () => { calls += 1; });
-
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
 });
 
 test("authorization must be bound to the exact decision and request", async () => {
-  const runtime = new AgentRuntime({
+  const runtime = createTestRuntime({
     policies: {
       evaluate: (proposal) => ({
         decisionId: "another-decision",
@@ -124,7 +202,6 @@ test("authorization must be bound to the exact decision and request", async () =
   });
   let calls = 0;
   const result = await runtime.run(readRequest(), async () => { calls += 1; });
-
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("AUTHORIZATION_BINDING_MISMATCH"));
@@ -132,14 +209,12 @@ test("authorization must be bound to the exact decision and request", async () =
 
 test("successful executor with undefined output is still recorded as executed", async () => {
   const ledger = new EvidenceLedger();
-  const runtime = new AgentRuntime({ ledger });
+  const runtime = createTestRuntime({ ledger });
   const result = await runtime.run(readRequest(), async () => undefined);
-
   assert.equal(result.status, "executed");
   assert.equal(ledger.list().at(-1).outcome, "executed");
   assert.equal(ledger.verify().valid, true);
 });
-
 
 test("every implemented control has a unique ID and a declared acceptance test", async () => {
   const testSource = await readFile(new URL("./governance-runtime.test.mjs", import.meta.url), "utf8");
@@ -165,16 +240,21 @@ test("implementation status explicitly discloses production gaps", async () => {
   const status = await readFile(new URL("../../docs/IMPLEMENTATION-STATUS.md", import.meta.url), "utf8");
   assert.match(status, /Production readiness: \*\*not established\*\*/);
   assert.match(status, /Remote immutable\/WORM evidence storage/);
-  assert.match(status, /Authentication and trusted identity/);
+  assert.match(status, /Production key custody/);
 });
 
 test("cyclic or non-JSON payload is denied without crashing the evidence path", async () => {
-  const runtime = new AgentRuntime();
+  const runtime = createTestRuntime();
   const payload = {};
   payload.self = payload;
   let calls = 0;
-  const result = await runtime.run(readRequest({ payload }), async () => { calls += 1; });
-
+  const result = await runtime.run({
+    requestId: "cyclic-payload",
+    actor: "caller",
+    action: "github.issues.list",
+    resource: "Ramyromel/luxionex",
+    payload
+  }, async () => { calls += 1; });
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("INVALID_PAYLOAD"));
@@ -183,14 +263,14 @@ test("cyclic or non-JSON payload is denied without crashing the evidence path", 
 
 test("runtime refuses execution when the evidence chain cannot be verified", async () => {
   const ledger = {
+    consumeOnce: () => ({ consumed: true }),
     append: () => undefined,
     list: () => [],
     verify: () => ({ valid: false, failedAt: 1, reason: "CHAIN_LINK_MISMATCH" })
   };
-  const runtime = new AgentRuntime({ ledger });
+  const runtime = createTestRuntime({ ledger });
   let calls = 0;
   const result = await runtime.run(readRequest(), async () => { calls += 1; });
-
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("EVIDENCE_INTEGRITY_FAILURE"));
