@@ -28,7 +28,7 @@ export class EvidenceLedger {
       record.type === "approval_consumed" && (record.replayKeyDigest === replayKeyDigest
         || (record.identityId === event.identityId && record.approvalId === event.approvalId))
     )) return { consumed: false, record: null };
-    const record = this.append({ type: "approval_consumed", ...event, replayKeyDigest });
+    const record = this.append({ ...event, type: "approval_consumed", replayKeyDigest });
     return { consumed: true, record };
   }
 
