@@ -45,6 +45,7 @@ Evidence MUST include evidence ID, sequence, timestamp, request/decision IDs, ac
 - AC-RUNTIME-06: executor exceptions produce failed outcome evidence.
 - AC-RUNTIME-07: modifying a record or predecessor hash makes verification fail.
 - AC-RUNTIME-08: evidence contains payload digest, not raw payload.
+- AC-RUNTIME-09: invalid evidence integrity blocks execution; executor calls = 0.
 
 ## 7. Explicit non-guarantees
 
