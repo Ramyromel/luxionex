@@ -12,7 +12,7 @@ export class DecisionEngine {
         errors.push(`INVALID_${field.toUpperCase()}`);
       }
     }
-    if (source.requestId !== undefined && (typeof source.requestId !== "string" || source.requestId.trim() === "")) {
+    if (source.decisionId !== undefined && (typeof source.decisionId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(source.decisionId))) {\n      errors.push("INVALID_DECISION_ID");\n    }\n    if (source.requestId !== undefined && (typeof source.requestId !== "string" || source.requestId.trim() === "")) {
       errors.push("INVALID_REQUEST_ID");
     }
     const payloadValid = source.payload === undefined || isJsonSerializable(source.payload);
@@ -20,7 +20,7 @@ export class DecisionEngine {
 
     const payload = payloadValid ? (source.payload ?? null) : null;
     return Object.freeze({
-      decisionId: randomUUID(),
+      decisionId: typeof source.decisionId === "string" && source.decisionId.trim() ? source.decisionId : randomUUID(),
       requestId: typeof source.requestId === "string" && source.requestId.trim() ? source.requestId : randomUUID(),
       actor: typeof source.actor === "string" ? source.actor.trim() : "unknown",
       action: typeof source.action === "string" ? source.action.trim() : "unknown",
