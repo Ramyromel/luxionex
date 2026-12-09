@@ -142,6 +142,7 @@ test("successful executor with undefined output is still recorded as executed", 
 
 
 test("every implemented control has a unique ID and a declared acceptance test", async () => {
+  const testSource = await readFile(new URL("./governance-runtime.test.mjs", import.meta.url), "utf8");
   const ids = CONTROL_CATALOG.map((control) => control.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const control of CONTROL_CATALOG) {
@@ -152,7 +153,7 @@ test("every implemented control has a unique ID and a declared acceptance test",
     if (control.status === "implemented") {
       assert.ok(control.testRefs?.length, `${control.id} has no test references`);
       for (const testRef of control.testRefs) {
-        assert.ok(t.includes(testRef), `${control.id} references missing test: ${testRef}`);
+        assert.ok(testSource.includes(testRef), `${control.id} references missing test: ${testRef}`);
       }
     }
   }
