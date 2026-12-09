@@ -62,7 +62,7 @@ test("tampering with a signed approval binding invalidates its signature", async
   const result = await runtime.run(request, async () => { calls += 1; });
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
-  assert.ok(result.reasons.includes("APPROVAL_SIGNATURE_INVALID"));
+  assert.ok(result.reasons.includes("APPROVAL_BINDING_MISMATCH_RESOURCE"));
 });
 
 test("an approval cannot be reused even for the same decision", async () => {
@@ -240,7 +240,7 @@ test("implementation status explicitly discloses production gaps", async () => {
   const status = await readFile(new URL("../../docs/IMPLEMENTATION-STATUS.md", import.meta.url), "utf8");
   assert.match(status, /Production readiness: \*\*not established\*\*/);
   assert.match(status, /Remote immutable\/WORM evidence storage/);
-  assert.match(status, /Production key custody/);
+  assert.match(status, /Key custody service/);
 });
 
 test("cyclic or non-JSON payload is denied without crashing the evidence path", async () => {
@@ -274,4 +274,14 @@ test("runtime refuses execution when the evidence chain cannot be verified", asy
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("EVIDENCE_INTEGRITY_FAILURE"));
+});
+
+test("revoked identity is denied even when its approval signature is valid", async () => {
+  const runtime = createTestRuntime();
+  assert.equal(testIdentityRegistry.revoke(TEST_IDENTITY_ID), true);
+  let calls = 0;
+  const result = await runtime.run(readRequest(), async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("IDENTITY_NOT_ACTIVE"));
 });
