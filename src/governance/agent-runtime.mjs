@@ -12,7 +12,28 @@ export class AgentRuntime {
 
   async run(request, executor) {
     const proposal = this.decisions.prepare(request);
-    const authorization = this.policies.evaluate(proposal);
+    let rawAuthorization;
+    try {
+      rawAuthorization = this.policies.evaluate(proposal);
+    } catch {
+      rawAuthorization = null;
+    }
+
+    const bindingValid = rawAuthorization?.decisionId === proposal.decisionId
+      && rawAuthorization?.requestId === proposal.requestId;
+    const authorization = bindingValid
+      ? rawAuthorization
+      : {
+          decisionId: proposal.decisionId,
+          requestId: proposal.requestId,
+          policyVersion: rawAuthorization?.policyVersion ?? "unavailable",
+          allowed: false,
+          status: "deny",
+          reasons: ["AUTHORIZATION_BINDING_MISMATCH"],
+          controlIds: ["LUX-CTRL-EXE-001"],
+          evaluatedAt: new Date().toISOString()
+        };
+    const explicitlyAllowed = authorization.allowed === true && authorization.status === "allow";
     const common = {
       requestId: proposal.requestId,
       decisionId: proposal.decisionId,
@@ -26,20 +47,21 @@ export class AgentRuntime {
     this.ledger.append({
       type: "decision",
       ...common,
-      outcome: authorization.status,
-      reasons: authorization.reasons
+      outcome: explicitlyAllowed ? "allow" : "deny",
+      reasons: authorization.reasons ?? []
     });
 
-    if (!authorization.allowed) {
-      const result = { ok: false, status: "blocked", decisionId: proposal.decisionId, reasons: authorization.reasons };
+    if (!explicitlyAllowed) {
+      const reasons = authorization.reasons?.length ? authorization.reasons : ["POLICY_DENIED"];
+      const result = { ok: false, status: "blocked", decisionId: proposal.decisionId, reasons };
       this.ledger.append({ type: "outcome", ...common, outcome: "blocked", resultDigest: null });
-      return { ...result, evidence: this.ledger.list({ requestId: proposal.requestId }) };
+      return { ...result, evidence: this.ledger.list({ requestId: proposal.requestId }), evidenceIntegrity: this.ledger.verify() };
     }
 
     if (typeof executor !== "function") {
       const result = { ok: false, status: "failed", decisionId: proposal.decisionId, reasons: ["EXECUTOR_NOT_CONFIGURED"] };
       this.ledger.append({ type: "outcome", ...common, outcome: "failed", resultDigest: null, reasons: result.reasons });
-      return { ...result, evidence: this.ledger.list({ requestId: proposal.requestId }) };
+      return { ...result, evidence: this.ledger.list({ requestId: proposal.requestId }), evidenceIntegrity: this.ledger.verify() };
     }
 
     try {
@@ -51,13 +73,13 @@ export class AgentRuntime {
         requestId: proposal.requestId,
         decisionId: proposal.decisionId
       }));
-      const resultDigest = sha256(value); // Store only a digest; raw executor output is deliberately not persisted.
+      const resultDigest = sha256(value);
       this.ledger.append({ type: "outcome", ...common, outcome: "executed", resultDigest });
-      return { ok: true, status: "executed", decisionId: proposal.decisionId, value, evidence: this.ledger.list({ requestId: proposal.requestId }) };
+      return { ok: true, status: "executed", decisionId: proposal.decisionId, value, evidence: this.ledger.list({ requestId: proposal.requestId }), evidenceIntegrity: this.ledger.verify() };
     } catch (error) {
       const reason = error instanceof Error ? error.message : "EXECUTOR_FAILURE";
       this.ledger.append({ type: "outcome", ...common, outcome: "failed", resultDigest: null, reasons: ["EXECUTOR_FAILURE"] });
-      return { ok: false, status: "failed", decisionId: proposal.decisionId, reasons: [reason], evidence: this.ledger.list({ requestId: proposal.requestId }) };
+      return { ok: false, status: "failed", decisionId: proposal.decisionId, reasons: [reason], evidence: this.ledger.list({ requestId: proposal.requestId }), evidenceIntegrity: this.ledger.verify() };
     }
   }
 }
