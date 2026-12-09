@@ -54,7 +54,21 @@ export class TrustedIdentityRegistry {
     }
   }
 
-  revoke(identityId) {\n    const identity = this.#identities.get(identityId);\n    if (!identity) return false;\n    this.#identities.set(identityId, Object.freeze({ ...identity, status: "revoked" }));\n    return true;\n  }\n\n  suspend(identityId) {\n    const identity = this.#identities.get(identityId);\n    if (!identity || identity.status === "revoked") return false;\n    this.#identities.set(identityId, Object.freeze({ ...identity, status: "suspended" }));\n    return true;\n  }\n\n  resolve(identityId, action) {
+  revoke(identityId) {
+    const identity = this.#identities.get(identityId);
+    if (!identity) return false;
+    this.#identities.set(identityId, Object.freeze({ ...identity, status: "revoked" }));
+    return true;
+  }
+
+  suspend(identityId) {
+    const identity = this.#identities.get(identityId);
+    if (!identity || identity.status === "revoked") return false;
+    this.#identities.set(identityId, Object.freeze({ ...identity, status: "suspended" }));
+    return true;
+  }
+
+  resolve(identityId, action) {
     const identity = this.#identities.get(identityId);
     if (!identity) return { ok: false, reason: "IDENTITY_NOT_TRUSTED" };
     if (identity.status !== "active") return { ok: false, reason: "IDENTITY_NOT_ACTIVE" };
