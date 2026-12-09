@@ -24,7 +24,7 @@ A feature is marked implemented only when executable code and a relevant automat
 | Durable local JSONL evidence ledger | `src/governance/file-evidence-ledger.mjs` | Implemented |
 | Verified actor attribution | Runtime derives actor from registered key, not request actor | Implemented |
 | Evidence records approval and key fingerprint without raw nonce/signature | Runtime and ledger tests | Implemented |
-| Replay, tampering, expiry, scope, and concurrency tests | `tests/governance/` | Automated tests added; CI pending |
+| Replay, tampering, expiry, scope, and concurrency tests | `tests/governance/` | 34/34 passed in CI run 48223288338 |
 
 ## Planned / not implemented
 
@@ -53,4 +53,4 @@ Production readiness remains **not established**. These are reference implementa
 
 ## Verification state
 
-A fresh CI run is required for the signed-identity branch. The prior successful CI runs do not verify these changes. Passing CI will establish only the tested repository behavior, not production readiness.
+GitHub Actions run [48223288338](https://github.com/Ramyromel/luxionex/actions/runs/48223288338) completed successfully against source head `3d9375da8bb0ef8217114b29e683a6ce044f4558`: 34 tests passed, TypeScript type-check passed, Next.js production build passed, the vulnerable `tar` dependency absence check passed, and `npm audit --audit-level=low` reported zero vulnerabilities. External Vercel preview checks failed due the connected account build-rate limit; Snyk returned an error. These external checks are not represented as passed. The current PR head may include subsequent documentation-only updates; executable source and dependency lockfiles after the tested head are unchanged. Passing CI establishes repository behavior only, not production readiness.
