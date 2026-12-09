@@ -54,7 +54,7 @@ test("caller-supplied actor name is not treated as an authenticated identity", a
   assert.ok(result.reasons.includes("IDENTITY_NOT_TRUSTED"));
 });
 
-test("tampering with a signed approval binding invalidates its signature", async () => {
+test("tampering with a signed approval binding is rejected before execution", async () => {
   const runtime = createTestRuntime();
   const request = readRequest();
   request.approval.payload.resource = "attacker/other-repository";
@@ -144,7 +144,7 @@ test("invalid requests are denied and leave an auditable record", async () => {
   const result = await runtime.run({ action: "github.issues.list" }, async () => { calls += 1; });
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
-  assert.ok(result.reasons.includes("INVALID_ACTOR"));
+  assert.ok(result.reasons.includes("INVALID_RESOURCE"));
 });
 
 test("payload contents and private key material are not copied into evidence", async () => {
@@ -284,4 +284,46 @@ test("revoked identity is denied even when its approval signature is valid", asy
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
   assert.ok(result.reasons.includes("IDENTITY_NOT_ACTIVE"));
+});
+
+test("a valid signature remains bound to its original decision ID", async () => {
+  const runtime = createTestRuntime();
+  const request = readRequest();
+  request.decisionId = randomUUID();
+  let calls = 0;
+  const result = await runtime.run(request, async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("APPROVAL_BINDING_MISMATCH_DECISIONID"));
+});
+
+test("approval is bound to the exact policy version", async () => {
+  const runtime = createTestRuntime({
+    policies: {
+      version: "2.0.0",
+      evaluate: (proposal) => ({
+        decisionId: proposal.decisionId,
+        requestId: proposal.requestId,
+        policyVersion: "2.0.0",
+        allowed: true,
+        status: "allow",
+        reasons: [],
+        controlIds: []
+      })
+    }
+  });
+  let calls = 0;
+  const result = await runtime.run(readRequest(), async () => { calls += 1; });
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("APPROVAL_BINDING_MISMATCH_POLICYVERSION"));
+});
+
+test("a signed request does not need or trust a caller-supplied actor label", async () => {
+  const runtime = createTestRuntime();
+  const request = readRequest({ actor: undefined });
+  let actor;
+  const result = await runtime.run(request, async (context) => { actor = context.actor; });
+  assert.equal(result.status, "executed");
+  assert.equal(actor, TEST_IDENTITY_ID);
 });
