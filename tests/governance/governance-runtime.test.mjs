@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { AgentRuntime } from "../../src/governance/agent-runtime.mjs";
 import { EvidenceLedger } from "../../src/governance/evidence-ledger.mjs";
 import { PolicyEngine } from "../../src/governance/policy-engine.mjs";
+import { CONTROL_CATALOG } from "../../src/governance/control-catalog.mjs";
+import { readFile } from "node:fs/promises";
 
 const readRequest = (overrides = {}) => ({
   requestId: "req-test-001",
@@ -138,8 +140,6 @@ test("successful executor with undefined output is still recorded as executed", 
   assert.equal(ledger.verify().valid, true);
 });
 
-import { readFile } from "node:fs/promises";
-import { CONTROL_CATALOG } from "../../src/governance/control-catalog.mjs";
 
 test("every implemented control has a unique ID and a declared acceptance test", async () => {
   const ids = CONTROL_CATALOG.map((control) => control.id);
