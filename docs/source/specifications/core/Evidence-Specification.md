@@ -16,16 +16,7 @@ This specification defines the structure, lifecycle, and governance requirements
 
 The objective is to ensure that governance evidence is authentic, complete, verifiable, traceable, and suitable for audit and compliance activities.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Evidence Governance Standard
-        ↓
-Evidence Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope

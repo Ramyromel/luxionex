@@ -33,21 +33,9 @@ This procedure applies to:
 
 ---
 
-# 3. Authority
+# 3. Canonical Authority
 
-This procedure derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Control Specification
-        ↓
-Requirement-Control Mapping
-        ↓
-Control Implementation Procedure
-
----
+This procedure follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. Domain-specific standards and specifications are subject-matter references, not alternate authority chains.
 
 # 4. Roles and Responsibilities
 

@@ -16,16 +16,7 @@ This specification defines the required structure, lifecycle, and quality requir
 
 The objective is to ensure that all standards are consistent, measurable, enforceable, and aligned with enterprise governance objectives.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Standard Governance Standard
-        ↓
-Standard Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope

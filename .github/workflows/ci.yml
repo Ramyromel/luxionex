@@ -23,11 +23,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
-        run: npm run build
+      - name: Governance enforcement tests
+        run: npm test
 
       - name: Type-check
         run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Assert vulnerable tar package is absent
+        run: |
+          if npm ls tar --all 2>/dev/null | grep -q 'tar@'; then
+            echo "Unexpected tar dependency remains in the installed tree."
+            exit 1
+          fi
 
       - name: Audit dependencies
         run: npm audit --audit-level=low

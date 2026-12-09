@@ -39,6 +39,27 @@ const documents = [
       "A repeatable process for checking governance requirements and recording outcomes.",
     href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/procedures/core/Verification-Procedure.md",
   },
+  {
+    number: "06",
+    category: "Architecture",
+    title: "Architecture Governance Model",
+    description: "Canonical authority hierarchy and the decision, policy, runtime, and evidence boundaries.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/architecture/Architecture-Governance-Model.md",
+  },
+  {
+    number: "07",
+    category: "Controls",
+    title: "Control Catalog",
+    description: "Identified controls with enforcement points, acceptance criteria, and verification methods.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/controls/core/Control-Catalog.md",
+  },
+  {
+    number: "08",
+    category: "Status",
+    title: "Implementation Status",
+    description: "A clear separation between implemented prototype behavior and planned production capabilities.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/IMPLEMENTATION-STATUS.md",
+  },
 ];
 
 const layers = [
@@ -65,6 +86,7 @@ export default function Home() {
         <nav aria-label="Main navigation" className="main-nav">
           <a href="#framework">Framework</a>
           <a href="#library">Document library</a>
+          <a href="#status">Implementation status</a>
           <a
             className="nav-link-external"
             href="https://github.com/Ramyromel/luxionex"
@@ -80,7 +102,7 @@ export default function Home() {
         <div className="hero-copy">
           <p className="eyebrow">
             <span className="status-dot" aria-hidden="true" />
-            Governance framework <span className="eyebrow-divider">/</span> v0.1
+            Governance framework <span className="eyebrow-divider">/</span> v0.2
           </p>
           <h1 id="hero-title">
             Build with clarity.
@@ -217,6 +239,24 @@ export default function Home() {
             </a>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="status-title" className="library" id="status">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">03 / Implementation boundary</p>
+            <h2 id="status-title">A prototype, not a production runtime.</h2>
+          </div>
+          <a className="text-link" href="https://github.com/Ramyromel/luxionex/blob/main/docs/IMPLEMENTATION-STATUS.md" rel="noreferrer" target="_blank">
+            Full status report <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <p className="section-intro">
+          The governance core includes request validation, default-deny policy evaluation,
+          a mandatory execution gate, and tamper-evident in-memory evidence. Durable audit
+          storage, authenticated identities, external adapters, and production deployment
+          are not implemented. An allow decision does not prove an external action occurred.
+        </p>
       </section>
 
       <footer className="site-footer">

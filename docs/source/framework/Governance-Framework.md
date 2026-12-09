@@ -1,160 +1,68 @@
 # LUXIONEX Governance Framework
 
-## Version
+- ID: LUX-FW-001
+- Version: 0.2
+- Status: Draft — foundational governance framework
+- Parent authority: Enterprise Constitution
 
-v0.1
+## 1. Purpose
 
-## Status
+This framework translates constitutional principles into governance domains, standards, policies, controls, procedures, specifications, and reusable templates.
 
-Draft — Governance Framework Foundation
+## 2. Canonical hierarchy
 
----
+All LUXIONEX artifacts MUST follow the single hierarchy defined in the [Architecture and Governance Model](../architecture/Architecture-Governance-Model.md):
 
-# Purpose
+**Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**
 
-This framework defines the operational governance structure derived from the
-LUXIONEX Enterprise Constitution.
+The hierarchy defines normative authority, not a claim that every artifact is implemented. A document's lifecycle status (Draft, Approved, Retired) is separate from a capability's implementation status (Implemented, Partial, Planned, Blocked).
 
-It establishes how constitutional principles are translated into enforceable
-standards, policies, controls, procedures, and verification mechanisms.
+## 3. Governance objectives
 
----
+- Architectural consistency and controlled evolution.
+- Security and risk management by design.
+- Evidence-based decisions and traceable outcomes.
+- Explicit authorization before protected side effects.
+- Reproducible verification and accountable exceptions.
+- Honest separation of implemented and planned capabilities.
 
-# 1. Governance Hierarchy
+## 4. Governance domains
 
-The LUXIONEX governance model follows a layered authority structure:
+### Architecture
+Owns architecture principles, design review, decision records, and system-boundary integrity.
 
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Standards
-        ↓
-Policies
-        ↓
-Controls
-        ↓
-Procedures
-        ↓
-Specifications
-        ↓
-Templates
+### Security
+Owns threat analysis, least privilege, vulnerability management, incident handling, and security verification.
 
-Each layer inherits authority from the layer above it.
+### Evidence
+Owns evidence metadata, integrity, provenance, retention requirements, and decision traceability.
 
----
+### Repository
+Owns repository lifecycle, contribution workflow, change review, and structural consistency.
 
-# 2. Governance Objectives
+### Execution
+Owns request validation, policy evaluation, runtime enforcement, and execution evidence.
 
-The framework ensures:
+## 5. Decision governance
 
-- Architectural consistency
-- Security assurance
-- Evidence-based decisions
-- Controlled system evolution
-- Compliance readiness
-- Operational transparency
+Significant decisions MUST identify an accountable actor, request and decision identifiers, context, alternatives where relevant, impact, applicable controls, supporting evidence, and verification result. Architectural decisions SHOULD use ADRs.
 
----
+## 6. Enforcement model
 
-# 3. Governance Domains
+Protected operations MUST pass through the sequence:
 
-## Architecture Governance
+`Request → Decision Engine → Policy Engine → Decision Evidence → Agent Runtime → Executor → Outcome Evidence`
 
-Responsible for:
+The Decision Engine validates and normalizes. The Policy Engine authorizes or denies. The Agent Runtime is the enforcement point and MUST NOT call an executor unless the policy result is explicitly allow and bound to the same request and decision identifiers. Missing or invalid authorization means deny.
 
-- Architecture principles
-- Design review
-- Technical decisions
-- System evolution control
+## 7. Controls and verification
 
----
+Every control MUST have a stable identifier, objective, enforcement point, acceptance criteria, evidence requirement, and verification method. A control is implemented only when the mechanism and its acceptance test exist. Denial tests MUST prove the protected side effect did not occur.
 
-## Security Governance
+## 8. Exceptions
 
-Responsible for:
+Exceptions require a written rationale, risk assessment, accountable approval, scope, expiry, and compensating controls. The current executable prototype does not implement an approval workflow; mutation remains denied by default.
 
-- Security requirements
-- Threat analysis
-- Risk management
-- Security verification
+## 9. Continuous improvement
 
----
-
-## Evidence Governance
-
-Responsible for:
-
-- Evidence collection
-- Evidence classification
-- Verification records
-- Audit traceability
-
----
-
-## Repository Governance
-
-Responsible for:
-
-- Repository lifecycle
-- Ownership model
-- Contribution workflow
-- Structural consistency
-
----
-
-# 4. Decision Governance
-
-All significant decisions MUST include:
-
-- Decision owner
-- Decision context
-- Alternatives considered
-- Impact analysis
-- Supporting evidence
-- Verification result
-
-Major architectural decisions MUST use ADR documentation.
-
----
-
-# 5. Governance Enforcement
-
-Governance requirements are enforced through:
-
-- Standards
-- Policies
-- Controls
-- Review procedures
-- Verification processes
-
----
-
-# 6. Continuous Improvement
-
-The governance framework evolves through:
-
-- Periodic reviews
-- Evidence-based improvements
-- Lessons learned
-- Controlled amendments
-
----
-
-# Approval
-
-Document Owner:
-
-LUXIONEX Governance Authority
-
-Status:
-
-Draft
-
-Version:
-
-v0.1
-
-Date:
-
-2026
+Changes are governed through periodic review, evidence-based findings, versioned amendments, and regression tests. See [Implementation Status](../../IMPLEMENTATION-STATUS.md) for current boundaries.

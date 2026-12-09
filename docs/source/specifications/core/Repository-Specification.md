@@ -16,16 +16,7 @@ This specification defines the required structure, governance, lifecycle, and op
 
 The objective is to ensure that repositories are consistent, secure, maintainable, traceable, and governed throughout their lifecycle.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Repository Governance Standard
-        ↓
-Repository Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope

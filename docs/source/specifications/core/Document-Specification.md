@@ -16,16 +16,7 @@ This specification defines the required structure, metadata, lifecycle, and qual
 
 The objective is to ensure that all governance documents are consistent, traceable, maintainable, and auditable.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Document Governance Standard
-        ↓
-Document Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope

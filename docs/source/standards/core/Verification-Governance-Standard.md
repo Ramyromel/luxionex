@@ -1,298 +1,36 @@
 # LUXIONEX Verification Governance Standard
 
-## Version
+- ID: LUX-STD-VER-001
+- Version: 0.2
+- Status: Draft — foundational standard
+- Authority: Enterprise Constitution → Governance Framework
 
-v0.1
+## 1. Purpose
 
-## Status
+Define objective and repeatable verification for requirements, controls, architecture, security, evidence, and governance processes.
 
-Draft — Foundational Standard
+## 2. Verification principles
 
-## Parent Authority
+Verification MUST use measurable acceptance criteria defined before evaluation. Results MUST identify the requirement, control, test method, evidence, reviewer or automation identity, timestamp, and outcome. Claims MUST be limited to what the evidence establishes.
 
-Derived from:
+## 3. Verification lifecycle
 
-LUXIONEX Enterprise Constitution
+1. Plan scope, method, and acceptance criteria.
+2. Execute the test or inspection.
+3. Collect raw result and integrity metadata.
+4. Evaluate against criteria.
+5. Record pass, fail, partial, or not-applicable status with rationale.
+6. Track findings and corrective actions.
+7. Re-run verification after a material change.
 
-and
+## 4. Acceptance and failure
 
-LUXIONEX Governance Framework
+A control passes only when all mandatory criteria pass. A denial control MUST prove that the executor or protected side effect was not invoked. Evidence controls MUST prove record creation and integrity verification. Critical or unresolved policy-gate failures block approval.
 
----
+## 5. Test evidence
 
-# Purpose
+Automated test evidence SHOULD include commit SHA, workflow run, runtime/tool versions, command, exit status, and test output. A test file existing is not proof that it passed. CI status is pending until GitHub Actions reports a completed successful run.
 
-This standard defines the governance requirements for verification activities
-within LUXIONEX.
+## 6. Relationship to implementation status
 
-It establishes a consistent approach for validating that systems,
-architectural decisions, security controls, governance artifacts, and
-operational processes satisfy defined requirements.
-
-Verification provides objective evidence that intended outcomes have been
-achieved.
-
----
-
-# 1. Scope
-
-This standard applies to:
-
-- Software systems
-- Infrastructure components
-- Security controls
-- Architecture decisions
-- Governance documents
-- Compliance activities
-- Operational processes
-
----
-
-# 2. Verification Principles
-
-## 2.1 Objective Verification
-
-Verification activities MUST be based on measurable and reproducible
-criteria.
-
-Verification SHOULD avoid assumptions and rely on:
-
-- Test results
-- Analysis records
-- Review findings
-- Evidence artifacts
-- Validation reports
-
----
-
-## 2.2 Requirement Traceability
-
-Every verification activity SHOULD map:
-
-Requirement
-        ↓
-Implementation
-        ↓
-Control
-        ↓
-Evidence
-        ↓
-Verification Result
-
-Verification results MUST identify the requirement being evaluated.
-
----
-
-## 2.3 Independent Assessment
-
-Critical systems and significant changes SHOULD receive independent review.
-
-Independent assessment may include:
-
-- Security review
-- Architecture review
-- Compliance review
-- External assessment
-
----
-
-# 3. Verification Lifecycle
-
-Verification follows these stages:
-
-## Planning
-
-Requirements:
-
-- Define verification objectives
-- Identify acceptance criteria
-- Determine verification methods
-
----
-
-## Execution
-
-Activities may include:
-
-- Testing
-- Inspection
-- Analysis
-- Simulation
-- Review
-
----
-
-## Evaluation
-
-Results MUST determine:
-
-- Requirement satisfaction
-- Identified gaps
-- Risk level
-- Required actions
-
----
-
-## Approval
-
-Verification approval requires:
-
-- Completed evidence record
-- Responsible reviewer
-- Documented outcome
-
----
-
-## Closure
-
-Verification closure requires:
-
-- Final result recorded
-- Findings addressed
-- Historical record preserved
-
----
-
-# 4. Verification Methods
-
-LUXIONEX recognizes the following verification methods:
-
-## Technical Verification
-
-Examples:
-
-- Automated tests
-- Static analysis
-- Performance testing
-- Integration testing
-
----
-
-## Security Verification
-
-Examples:
-
-- Vulnerability assessment
-- Threat validation
-- Security testing
-- Access review
-
----
-
-## Architectural Verification
-
-Examples:
-
-- Design review
-- Architecture compliance analysis
-- Dependency assessment
-
----
-
-## Governance Verification
-
-Examples:
-
-- Policy compliance review
-- Evidence validation
-- Process assessment
-
----
-
-# 5. Acceptance Criteria
-
-Verification MUST define acceptance criteria before evaluation.
-
-Acceptance criteria SHOULD include:
-
-- Expected behavior
-- Required controls
-- Quality thresholds
-- Security requirements
-- Compliance requirements
-
----
-
-# 6. Verification Evidence
-
-Verification records MUST maintain:
-
-- Verification ID
-- Scope
-- Method
-- Responsible party
-- Evidence references
-- Results
-- Approval status
-
-Verification evidence MUST remain traceable.
-
----
-
-# 7. Findings Management
-
-Verification findings MUST be classified.
-
-Possible classifications:
-
-- Passed
-- Observation
-- Minor Issue
-- Major Issue
-- Critical Issue
-
-Critical findings MUST prevent approval until resolved or formally accepted.
-
----
-
-# 8. Continuous Verification
-
-LUXIONEX systems SHOULD support continuous verification through:
-
-- Automated checks
-- Monitoring
-- Security scanning
-- Compliance evaluation
-- Periodic reviews
-
----
-
-# 9. Governance Integration
-
-Verification governance supports:
-
-- Architecture Governance
-- Security Governance
-- Evidence Governance
-- Repository Governance
-
-Verification provides confidence that governance requirements are implemented
-effectively.
-
----
-
-# Version History
-
-| Version | Description |
-|---|---|
-| v0.1 | Initial verification governance standard |
-
----
-
-# Approval
-
-Document Owner:
-
-LUXIONEX Governance Authority
-
-Document Status:
-
-Draft
-
-Version:
-
-v0.1
-
-Date:
-
-2026
+Use the control status vocabulary in the [Executable Control Standard](Executable-Control-Standard.md). "Implemented" and "verified" are separate claims: implementation requires code and tests; verification requires a passing run tied to the reviewed commit.

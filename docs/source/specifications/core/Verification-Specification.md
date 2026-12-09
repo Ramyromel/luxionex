@@ -16,16 +16,7 @@ This specification defines the required structure, metadata, verification method
 
 The objective is to ensure that governance requirements, controls, procedures, and evidence are independently verifiable, repeatable, measurable, and auditable.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Verification Governance Standard
-        ↓
-Verification Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope

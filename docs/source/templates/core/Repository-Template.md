@@ -29,23 +29,9 @@ Identify the systems, services, projects, or governance functions supported by t
 
 ---
 
-# 3. Authority
+# 3. Canonical Authority
 
-This repository derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Repository Governance Standard
-        ↓
-Repository Policy
-        ↓
-Repository Specification
-        ↓
-Repository Template
-
----
+This artifact follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. Templates are recording aids and do not create or elevate authority. Domain-specific references identify context only.
 
 # 4. Repository Structure
 

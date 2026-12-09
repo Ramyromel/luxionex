@@ -27,23 +27,9 @@ Identify the governance artifact, repository, process, control, or requirement b
 
 ---
 
-# 3. Authority
+# 3. Canonical Authority
 
-This verification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Applicable Standards
-        ↓
-Applicable Policies
-        ↓
-Applicable Controls
-        ↓
-This Verification
-
----
+This artifact follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. Templates are recording aids and do not create or elevate authority. Domain-specific references identify context only.
 
 # 4. Verification Objective
 

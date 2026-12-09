@@ -1,279 +1,56 @@
 # LUXIONEX Verification Procedure
 
-## Version
+- ID: LUX-PROC-VER-001
+- Version: 0.2
+- Status: Draft — foundational verification procedure
+- Authority: Enterprise Constitution → Governance Framework → Verification Standard
 
-v0.1
+## 1. Purpose
 
-## Status
+Define a repeatable process for planning, executing, reviewing, and documenting verification activities.
 
-Draft — Foundational Verification Procedure
+## 2. Canonical authority
 
----
+This procedure MUST follow the single hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md):
 
-# 1. Purpose
+`Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates`
 
-This procedure defines the process for planning, executing, reviewing, and documenting verification activities.
+This procedure does not create or reorder authority.
 
-The objective is to ensure that requirements, controls, procedures, and governance activities are validated through repeatable and measurable verification methods.
+## 3. Roles
 
----
+- **Verification owner:** plans the verification and records its result.
+- **Control owner:** supplies implementation details and addresses findings.
+- **Reviewer:** checks evidence and acceptance criteria; independence is required for critical controls where feasible.
+- **Governance authority:** accepts residual risk and approves formal exceptions.
 
-# 2. Scope
+## 4. Verification workflow
 
-This procedure applies to:
+1. Identify requirement and control IDs.
+2. Confirm control status and acceptance criteria.
+3. Identify the code path or operational process under test.
+4. Execute the prescribed test or inspection.
+5. Capture commit SHA, test command, tool/runtime version, exit status, and output.
+6. Verify evidence completeness and integrity.
+7. Record pass/fail/partial/not-applicable with rationale.
+8. Open corrective action for each failed criterion.
+9. Re-run verification after remediation.
 
-- Requirement Verification
-- Policy Verification
-- Standard Verification
-- Procedure Verification
-- Control Verification
-- Security Verification
-- Architecture Verification
-- Compliance Verification
-- Evidence Verification
+## 5. Mandatory acceptance rules
 
----
+- A deny test MUST assert the executor/side effect call count is zero.
+- An allow test MUST assert the executor is invoked exactly once and only after authorization.
+- Evidence tests MUST validate event sequence and hash integrity.
+- Tests authored but not executed are labelled **pending**, not passed.
+- Production readiness cannot be inferred from unit tests alone.
 
-# 3. Authority
+## 6. Verification record
 
-This procedure derives authority from:
+Each record SHOULD include verification ID, requirement IDs, control IDs, scope, method, acceptance criteria, commit SHA, workflow run URL, execution date, result, findings, and reviewer.
 
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Verification Specification
-        ↓
-Control Specification
-        ↓
-Verification Procedure
+## 7. References
 
----
-
-# 4. Roles and Responsibilities
-
-## Verification Owner
-
-Responsible for:
-
-- Planning verification activities
-- Executing verification procedures
-- Recording verification results
-
-## Control Owner
-
-Responsible for:
-
-- Providing required information
-- Supporting verification activities
-- Addressing findings
-
-## Governance Authority
-
-Responsible for:
-
-- Verification oversight
-- Result acceptance
-- Escalation decisions
-
----
-
-# 5. Verification Lifecycle
-
-Each verification activity SHALL follow:
-
-Planning
-        ↓
-Preparation
-        ↓
-Execution
-        ↓
-Evidence Collection
-        ↓
-Result Analysis
-        ↓
-Review
-        ↓
-Approval
-        ↓
-Reporting
-        ↓
-Follow-up
-
----
-
-# 6. Verification Identification
-
-Each verification record SHALL contain:
-
-- Verification ID
-- Verification Objective
-- Scope
-- Owner
-- Method
-- Criteria
-- Date
-- Status
-
----
-
-# 7. Verification Methods
-
-Verification MAY use:
-
-- Technical Review
-- Manual Inspection
-- Automated Validation
-- Security Testing
-- Architecture Review
-- Compliance Assessment
-- Evidence Review
-
----
-
-# 8. Verification Planning
-
-Verification planning SHALL define:
-
-- Scope
-- Objectives
-- Required Resources
-- Verification Method
-- Acceptance Criteria
-- Expected Evidence
-
----
-
-# 9. Verification Execution
-
-Execution SHALL include:
-
-- Test Activities
-- Observations
-- Measurements
-- Results Collection
-- Evidence Recording
-
----
-
-# 10. Verification Results
-
-Results SHALL classify outcomes as:
-
-- Passed
-- Failed
-- Partially Compliant
-- Requires Remediation
-- Not Applicable
-
----
-
-# 11. Findings Management
-
-Verification findings SHALL include:
-
-- Finding ID
-- Description
-- Severity
-- Impact
-- Recommendation
-- Owner
-- Resolution Status
-
----
-
-# 12. Verification Traceability
-
-Verification SHALL maintain relationships with:
-
-Requirement
-        ↓
-Policy
-        ↓
-Standard
-        ↓
-Specification
-        ↓
-Procedure
-        ↓
-Control
-        ↓
-Verification
-        ↓
-Evidence
-
----
-
-# 13. Verification Reporting
-
-Verification reports SHALL contain:
-
-- Scope
-- Methodology
-- Results
-- Evidence References
-- Findings
-- Recommendations
-- Approval Status
-
----
-
-# 14. Verification Change Management
-
-Changes to verification activities SHALL include:
-
-- Change Description
-- Reason
-- Impact Assessment
-- Approval Record
-- Updated Version
-
----
-
-# 15. Metrics
-
-Verification management SHOULD measure:
-
-- Verification Coverage
-- Success Rate
-- Finding Resolution Time
-- Evidence Completeness
-- Compliance Status
-
----
-
-# 16. References
-
-- Verification Specification
-- Evidence Specification
-- Control Specification
-- Compliance Specification
-- Requirement-Control Mapping
-
----
-
-# 17. Change History
-
-| Version | Date | Description | Author |
-|---------|------|-------------|--------|
-| v0.1 | 2026 | Initial Draft | LUXIONEX Governance Authority |
-
----
-
-# Approval
-
-Document Owner:
-
-LUXIONEX Governance Authority
-
-Status:
-
-Draft
-
-Version:
-
-v0.1
-
-Date:
-
-2026
+- [Verification Governance Standard](../../standards/core/Verification-Governance-Standard.md)
+- [Executable Control Standard](../../standards/core/Executable-Control-Standard.md)
+- [Requirement-Control Mapping](../../controls/core/Requirement-Control-Mapping.md)
+- [Runtime Evidence Standard](../../standards/core/Runtime-Evidence-Standard.md)

@@ -26,23 +26,9 @@ Identify the systems, repositories, projects, services, or governance domains af
 
 ---
 
-# 3. Authority
+# 3. Canonical Authority
 
-This risk assessment derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Risk Management Standard
-        ↓
-Risk Management Policy
-        ↓
-Risk Assessment Procedure
-        ↓
-Risk Record
-
----
+This artifact follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. Templates are recording aids and do not create or elevate authority. Domain-specific references identify context only.
 
 # 4. Risk Description
 

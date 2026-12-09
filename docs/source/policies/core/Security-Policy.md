@@ -21,6 +21,12 @@ security obligations for all subordinate governance artifacts.
 
 ---
 
+## Canonical authority
+
+This policy follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. This policy does not establish an alternate authority order.
+
+---
+
 # 2. Security Principles
 
 ## 2.1 Security by Design

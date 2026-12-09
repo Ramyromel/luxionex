@@ -1,256 +1,59 @@
 # LUXIONEX Enterprise Constitution
 
-## Version
-v0.1
+- ID: LUX-CONST-001
+- Version: 0.2
+- Status: Draft — foundational governance document
 
-## Status
-Draft — Foundational Governance Document
+## Purpose and authority
 
-## Purpose
+This constitution defines the highest-level governing principles of LUXIONEX. All subordinate governance artifacts derive authority from this document. The canonical hierarchy and conflict rules are maintained in the [Architecture and Governance Model](../architecture/Architecture-Governance-Model.md).
 
-This constitution defines the highest-level governing principles of LUXIONEX.
-It establishes the normative foundation from which governance frameworks,
-standards, policies, controls, procedures, and specifications are derived.
+## 1. Constitutional principles
 
-This document represents the supreme governance reference within the
-LUXIONEX documentation architecture.
+### 1.1 Evidence-based governance
 
----
+Significant decisions, architectural changes, security changes, and governance modifications MUST have a traceable evidence trail. Evidence may include technical analysis, test results, review records, decision records, and change history.
 
-# 1. Constitutional Authority
+### 1.2 Architectural integrity
 
-The Enterprise Constitution is the highest normative layer of LUXIONEX governance.
+Systems MUST prioritize clear boundaries, separation of concerns, maintainability, security by design, scalability, and operational reliability. Architectural decisions MUST be documented and reviewable.
 
-All subordinate governance artifacts MUST derive their authority from this
-constitution:
+### 1.3 Security as a fundamental requirement
 
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Standards
-        ↓
-Policies
-        ↓
-Controls
-        ↓
-Procedures
-        ↓
-Specifications
-        ↓
-Templates
+Security MUST be considered through design, implementation, deployment, operation, and maintenance. Security requirements cannot be silently removed; exceptions require documented risk assessment, accountable approval, and an expiry/review date.
 
-No lower-level document may override constitutional principles.
+### 1.4 Transparency and traceability
 
----
+Important decisions MUST identify the responsible actor, request/decision reference, rationale, applicable controls, supporting evidence, and verification outcome. Sensitive payloads and credentials MUST NOT be copied into general-purpose evidence records.
 
-# 2. Core Governance Principles
+### 1.5 Controlled evolution
 
-## 2.1 Evidence-Based Governance
+Changes MUST have a defined purpose, impact assessment, appropriate review, and validation evidence. Changes MUST preserve traceability and MUST NOT bypass applicable policy gates.
 
-All significant decisions, architectural changes, security changes,
-and governance modifications MUST have an evidence trail.
+### 1.6 Fail-closed enforcement
 
-Required evidence may include:
+Where authorization is missing, invalid, ambiguous, or unavailable, protected operations MUST be denied. A caller-supplied assertion is not a substitute for an independently evaluated policy decision.
 
-- Technical analysis
-- Security assessment
-- Testing results
-- Review records
-- Decision records
-- Change history
+## 2. Governance domains
 
----
+- **Architecture:** system boundaries, design decisions, and controlled evolution.
+- **Security:** threat analysis, access control, risk management, and vulnerability handling.
+- **Evidence:** integrity, provenance, retention, and traceability.
+- **Repository:** ownership, contribution, review, and lifecycle controls.
+- **Execution:** decision, policy, runtime, and side-effect enforcement.
 
-## 2.2 Architectural Integrity
+## 3. Decision authority
 
-LUXIONEX systems MUST prioritize:
+Authority follows the canonical hierarchy in the Architecture and Governance Model. Higher-level approved artifacts prevail over lower-level artifacts. Draft artifacts do not supersede approved requirements. Conflicts MUST be recorded and resolved rather than silently interpreted.
 
-- Clear boundaries
-- Separation of concerns
-- Maintainable architecture
-- Security by design
-- Scalability
-- Operational reliability
+## 4. Change management
 
-Architectural decisions MUST be documented through Architecture Decision Records (ADR).
+Constitutional changes require a documented proposal, impact analysis, review, approval by the designated governance authority, version update, and retained change history.
 
----
+## 5. Compliance philosophy
 
-## 2.3 Security as a Fundamental Requirement
+Compliance is an engineering capability, not a documentation claim. A compliance claim requires defined requirements, mapped controls, implemented mechanisms, objective verification, and accessible evidence. Unimplemented and unverified capabilities MUST be labelled accurately.
 
-Security is a constitutional requirement.
+## 6. Versioning and status
 
-All systems MUST consider:
-
-- Threat modeling
-- Access control
-- Data protection
-- Secure development practices
-- Vulnerability management
-- Auditability
-
-Security requirements cannot be removed without documented risk acceptance.
-
----
-
-## 2.4 Transparency and Traceability
-
-Important system decisions MUST be traceable.
-
-Every major change should provide:
-
-- Who made the decision
-- What changed
-- Why it changed
-- Evidence supporting the change
-- Impact assessment
-
----
-
-## 2.5 Controlled Evolution
-
-LUXIONEX systems evolve through controlled processes.
-
-Changes MUST:
-
-1. Have a defined purpose
-2. Be reviewed according to impact
-3. Preserve existing guarantees
-4. Include validation evidence
-
----
-
-# 3. Governance Domains
-
-LUXIONEX governance consists of the following domains:
-
-## Architecture Governance
-
-Responsible for:
-
-- System architecture decisions
-- Design consistency
-- Technical standards
-- Evolution management
-
----
-
-## Security Governance
-
-Responsible for:
-
-- Security requirements
-- Risk management
-- Vulnerability handling
-- Defensive controls
-
----
-
-## Evidence Governance
-
-Responsible for:
-
-- Evidence classification
-- Verification records
-- Audit readiness
-- Decision traceability
-
----
-
-## Repository Governance
-
-Responsible for:
-
-- Repository structure
-- Ownership
-- Contribution rules
-- Lifecycle management
-
----
-
-# 4. Decision Authority Model
-
-Decision authority follows this hierarchy:
-
-1. Constitutional Principles
-2. Governance Framework
-3. Approved Standards
-4. Policies
-5. Operational Procedures
-
-When conflicts occur, higher-level authority takes precedence.
-
----
-
-# 5. Change Management
-
-Changes to this constitution require:
-
-- Documented proposal
-- Impact analysis
-- Review
-- Approval
-- Version update
-
-Constitution changes MUST preserve historical traceability.
-
----
-
-# 6. Compliance Philosophy
-
-Compliance is considered an engineering capability, not only a documentation activity.
-
-A compliant system demonstrates:
-
-- Defined requirements
-- Implemented controls
-- Verification evidence
-- Continuous improvement
-
----
-
-# 7. Versioning
-
-This constitution follows semantic versioning:
-
-Major version:
-- Fundamental governance changes
-
-Minor version:
-- New principles or extensions
-
-Patch version:
-- Corrections and clarifications
-
-Current version:
-
-v0.1
-
----
-
-# 8. Future Evolution
-
-Future versions may introduce:
-
-- Automated governance verification
-- Machine-readable governance rules
-- Decision intelligence systems
-- Continuous compliance monitoring
-- Governance automation interfaces
-
----
-
-# Approval
-
-Document Owner:
-LUXIONEX Governance Authority
-
-Document Status:
-Draft
-
-Version:
-v0.1
-
-Date:
-2026
+This document is version 0.2 and remains Draft. It is not an approved external certification or legal instrument.
