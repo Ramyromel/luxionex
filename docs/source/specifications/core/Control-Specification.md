@@ -16,16 +16,7 @@ This specification defines the structure, lifecycle, and implementation requirem
 
 The objective is to ensure that governance controls are measurable, verifiable, repeatable, and consistently implemented across the enterprise.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Control Governance Standard
-        ↓
-Control Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope
