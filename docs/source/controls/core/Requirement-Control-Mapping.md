@@ -1,215 +1,39 @@
 # LUXIONEX Requirement-Control Mapping
 
-## Version
+- ID: LUX-MAP-REQ-001
+- Version: 0.2
+- Status: Draft — executable baseline mapping
+- Authority: Enterprise Constitution → Governance Framework → Standards
 
-v0.1
+## 1. Mapping rules
 
-## Status
+Each requirement MUST map to one or more uniquely identified controls. Each implemented control MUST map to an acceptance test and evidence output. A requirement without an implemented control remains a gap; mapping alone does not establish compliance.
 
-Draft — Foundational Requirement-to-Control Mapping
+## 2. Requirement-to-control matrix
 
----
+| Requirement ID | Requirement / acceptance expectation | Control ID | Verification evidence |
+|---|---|---|---|
+| LUX-REQ-001 | Reject requests missing actor, action, or resource | LUX-CTRL-REQ-001 | Invalid-request test; decision denial record |
+| LUX-REQ-002 | Assign stable request and decision identifiers and digest | LUX-CTRL-DEC-001 | Runtime evidence records |
+| LUX-REQ-003 | Deny actions absent from the explicit allowlist | LUX-CTRL-POL-001 | Unknown-action test; executor call count = 0 |
+| LUX-REQ-004 | Deny state-changing actions by default | LUX-CTRL-POL-002 | Mutation test; executor call count = 0 |
+| LUX-REQ-005 | Execute only after matching policy authorization | LUX-CTRL-EXE-001 | Authorization-binding test; executor call count = 0 on mismatch |
+| LUX-REQ-006 | Record each allow/deny decision | LUX-CTRL-EVD-001 | Decision event and policy reason codes |
+| LUX-REQ-007 | Record blocked, executed, and failed outcomes | LUX-CTRL-EVD-002 | Outcome event tests |
+| LUX-REQ-008 | Detect evidence tampering and chain breaks | LUX-CTRL-EVD-003 | Hash-chain verification and tampering test |
+| LUX-REQ-009 | Do not place raw payloads or outputs in evidence | LUX-CTRL-DAT-001 | Payload-minimization test |
+| LUX-REQ-010 | Disclose prototype limits and unimplemented features | LUX-CTRL-OPS-001 | README and implementation-status assertions |
 
-# 1. Purpose
+## 3. Traceability lifecycle
 
-This document defines the mapping between governance requirements and the controls that enforce them.
+`Requirement → Standard / Policy → Control → Procedure → Acceptance Test → Evidence → Verification Result`
 
-The objective is to ensure that every governance requirement is supported by one or more measurable controls and corresponding verification evidence.
+The control catalog is the authoritative source for control identifiers and lifecycle status. The [Decision/Policy/Runtime Contract](../../architecture/Decision-Policy-Runtime-Contract.md) defines runtime acceptance criteria.
 
-This document derives authority from:
+## 4. Compliance interpretation
 
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Standards
-        ↓
-Policies
-        ↓
-Control Catalog
-        ↓
-Requirement-Control Mapping
+A requirement is **implemented and verified** only when its mapped control is implemented and its acceptance test passes in the current CI run. A local test, a draft mapping, or a dashboard label alone is not proof of production compliance. Any missing evidence or failed test leaves the requirement open.
 
----
+## 5. Maintenance
 
-# 2. Scope
-
-This mapping applies to:
-
-- Governance requirements
-- Security requirements
-- Architecture requirements
-- Repository requirements
-- Documentation requirements
-- Evidence requirements
-
----
-
-# 3. Mapping Principles
-
-Each governance requirement SHALL:
-
-- Have a unique identifier
-- Map to one or more controls
-- Define verification methods
-- Identify required evidence
-- Be traceable throughout its lifecycle
-
-No requirement SHALL exist without an associated control.
-
----
-
-# 4. Mapping Model
-
-Each mapping record SHALL contain:
-
-- Requirement ID
-- Requirement Description
-- Control ID
-- Control Name
-- Control Objective
-- Verification Method
-- Required Evidence
-- Compliance Status
-
----
-
-# 5. Requirement Classification
-
-Requirements MAY be classified as:
-
-- Governance Requirements
-- Security Requirements
-- Architecture Requirements
-- Repository Requirements
-- Documentation Requirements
-- Operational Requirements
-
-Each requirement SHALL belong to at least one classification.
-
----
-
-# 6. Control Classification
-
-Mapped controls MAY include:
-
-- Preventive Controls
-- Detective Controls
-- Corrective Controls
-- Administrative Controls
-- Technical Controls
-- Operational Controls
-
-Control classification SHALL be documented.
-
-
----
-
-# 7. Traceability
-
-Traceability SHALL be maintained between:
-
-Requirement
-        ↓
-Policy
-        ↓
-Control
-        ↓
-Procedure
-        ↓
-Verification
-        ↓
-Evidence
-
-Every relationship SHALL remain auditable.
-
----
-
-# 8. Verification Methods
-
-Controls MAY be verified using:
-
-- Technical Review
-- Manual Inspection
-- Automated Validation
-- Security Assessment
-- Architecture Review
-- Compliance Assessment
-
-Verification methods SHOULD be documented.
-
----
-
-# 9. Evidence Requirements
-
-Verification SHALL produce evidence such as:
-
-- Review Reports
-- Test Reports
-- Approval Records
-- Audit Logs
-- Assessment Reports
-- Architecture Reviews
-
-Evidence SHALL be retained according to governance requirements.
-
----
-
-# 10. Compliance Assessment
-
-Compliance SHALL evaluate:
-
-- Requirement Coverage
-- Control Implementation
-- Verification Completion
-- Evidence Availability
-- Outstanding Gaps
-
-Non-compliance SHALL result in corrective actions.
-
----
-
-# 11. Continuous Maintenance
-
-Mappings SHALL be reviewed whenever:
-
-- Requirements Change
-- Controls Change
-- Policies Change
-- Standards Change
-- Governance Structure Evolves
-
-Obsolete mappings SHALL be removed only after documented approval.
-
----
-
-# 12. Exceptions
-
-Exceptions require:
-
-- Documented Justification
-- Risk Assessment
-- Governance Approval
-- Review Schedule
-
-Exceptions SHALL remain fully traceable.
-
----
-
-# Approval
-
-Document Owner:
-
-LUXIONEX Governance Authority
-
-Document Status:
-
-Draft
-
-Version:
-
-v0.1
-
-Date:
-
-2026
+Mappings MUST be reviewed whenever a requirement, policy, control, procedure, or acceptance test changes. Retired identifiers remain traceable and MUST NOT be silently reused.
