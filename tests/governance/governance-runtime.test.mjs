@@ -277,8 +277,9 @@ test("runtime refuses execution when the evidence chain cannot be verified", asy
 });
 
 test("revoked identity is denied even when its approval signature is valid", async () => {
-  const runtime = createTestRuntime();
-  assert.equal(testIdentityRegistry.revoke(TEST_IDENTITY_ID), true);
+  const identityRegistry = createTestIdentityRegistry();
+  assert.equal(identityRegistry.revoke(TEST_IDENTITY_ID), true);
+  const runtime = createTestRuntime({ identityRegistry });
   let calls = 0;
   const result = await runtime.run(readRequest(), async () => { calls += 1; });
   assert.equal(result.status, "blocked");
