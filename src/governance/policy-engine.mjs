@@ -5,8 +5,10 @@ import { CONTROL_IDS } from "./control-catalog.mjs";
  * Deployments must provide a separately reviewed policy before adding actions.
  */
 export class PolicyEngine {
+  #allowedActions;
+
   constructor({ allowedActions = ["github.repository.read", "github.issues.list"] } = {}) {
-    this.allowedActions = new Set(allowedActions);
+    this.#allowedActions = new Set(allowedActions);
     this.version = "1.0.0";
   }
 
@@ -17,7 +19,7 @@ export class PolicyEngine {
       reasons.push(...(proposal?.validationErrors ?? ["INVALID_DECISION_PROPOSAL"]));
       return this.#result(proposal, false, reasons, controls);
     }
-    if (!this.allowedActions.has(proposal.action)) {
+    if (!this.#allowedActions.has(proposal.action)) {
       reasons.push("ACTION_NOT_EXPLICITLY_ALLOWED");
     }
     // No write, delete, transfer, trade, or other state-changing action is
