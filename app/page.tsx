@@ -102,7 +102,7 @@ export default function Home() {
         <div className="hero-copy">
           <p className="eyebrow">
             <span className="status-dot" aria-hidden="true" />
-            Governance framework <span className="eyebrow-divider">/</span> v0.2
+            Governance framework <span className="eyebrow-divider">/</span> v0.3
           </p>
           <h1 id="hero-title">
             Build with clarity.
