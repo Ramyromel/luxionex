@@ -65,4 +65,4 @@ Exceptions require a written rationale, risk assessment, accountable approval, s
 
 ## 9. Continuous improvement
 
-Changes are governed through periodic review, evidence-based findings, versioned amendments, and regression tests. See [Implementation Status](../../../IMPLEMENTATION-STATUS.md) for current boundaries.
+Changes are governed through periodic review, evidence-based findings, versioned amendments, and regression tests. See [Implementation Status](../../IMPLEMENTATION-STATUS.md) for current boundaries.
