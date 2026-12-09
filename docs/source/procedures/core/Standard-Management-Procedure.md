@@ -33,19 +33,9 @@ This procedure applies to:
 
 ---
 
-# 3. Authority
+# 3. Canonical Authority
 
-This procedure derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Standards Specification
-        ↓
-Standard Management Procedure
-
----
+This artifact follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. Templates are recording aids and do not create or elevate authority. Domain-specific references identify context only.
 
 # 4. Roles and Responsibilities
 
