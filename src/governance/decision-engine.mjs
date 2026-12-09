@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { isJsonSerializable, sha256 } from "./canonical-json.mjs";
-import { CONTROL_IDS } from "./control-catalog.mjs";
 
 const REQUIRED_TEXT = ["actor", "action", "resource"];
 
