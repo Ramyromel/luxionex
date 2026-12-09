@@ -57,7 +57,7 @@ test("caller-supplied actor name is not treated as an authenticated identity", a
 test("tampering with a signed approval binding is rejected before execution", async () => {
   const runtime = createTestRuntime();
   const request = readRequest();
-  request.approval.payload.resource = "attacker/other-repository";
+  request.approval = {\n    payload: { ...request.approval.payload, resource: "attacker/other-repository" },\n    signature: request.approval.signature\n  };
   let calls = 0;
   const result = await runtime.run(request, async () => { calls += 1; });
   assert.equal(result.status, "blocked");
