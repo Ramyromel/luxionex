@@ -19,7 +19,7 @@ const REQUIRED_FIELDS = [
 ];
 
 function fingerprint(publicKey) {
-  const key = createPublicKey(publicKey);
+  const key = publicKey?.type === "public" ? publicKey : createPublicKey(publicKey);
   if (key.asymmetricKeyType !== "ed25519") throw new TypeError("Only Ed25519 identity keys are accepted");
   return createHash("sha256").update(key.export({ type: "spki", format: "der" })).digest("hex");
 }
@@ -46,7 +46,7 @@ export class TrustedIdentityRegistry {
       if (this.#identities.has(identity.identityId)) throw new TypeError("Duplicate identityId");
       this.#identities.set(identity.identityId, Object.freeze({
         identityId: identity.identityId,
-        publicKey: createPublicKey(identity.publicKey),
+        publicKey: identity.publicKey?.type === "public" ? identity.publicKey : createPublicKey(identity.publicKey),
         keyFingerprint,
         status: identity.status,
         allowedActions: Object.freeze([...new Set(identity.allowedActions)])
@@ -54,7 +54,7 @@ export class TrustedIdentityRegistry {
     }
   }
 
-  resolve(identityId, action) {
+  revoke(identityId) {\n    const identity = this.#identities.get(identityId);\n    if (!identity) return false;\n    this.#identities.set(identityId, Object.freeze({ ...identity, status: "revoked" }));\n    return true;\n  }\n\n  suspend(identityId) {\n    const identity = this.#identities.get(identityId);\n    if (!identity || identity.status === "revoked") return false;\n    this.#identities.set(identityId, Object.freeze({ ...identity, status: "suspended" }));\n    return true;\n  }\n\n  resolve(identityId, action) {
     const identity = this.#identities.get(identityId);
     if (!identity) return { ok: false, reason: "IDENTITY_NOT_TRUSTED" };
     if (identity.status !== "active") return { ok: false, reason: "IDENTITY_NOT_ACTIVE" };
@@ -79,7 +79,7 @@ export function createSignedApproval({
       || lifetimeMs < 1 || lifetimeMs > MAX_APPROVAL_LIFETIME_MS) {
     throw new TypeError("Approval lifetime must be between 1ms and 5 minutes");
   }
-  const privateKeyObject = createPrivateKey(privateKey);
+  const privateKeyObject = privateKey?.type === "private" ? privateKey : createPrivateKey(privateKey);
   if (privateKeyObject.asymmetricKeyType !== "ed25519") throw new TypeError("Only Ed25519 signing keys are accepted");
   const payload = {
     version: 1,
