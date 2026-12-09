@@ -7,7 +7,7 @@ import { PolicyEngine } from "../../src/governance/policy-engine.mjs";
 import { CONTROL_CATALOG } from "../../src/governance/control-catalog.mjs";
 import { readFile } from "node:fs/promises";
 import {
-  createTestRuntime, signedRequest, testIdentityRegistry, TEST_IDENTITY_ID
+  createTestIdentityRegistry, createTestRuntime, signedRequest, TEST_IDENTITY_ID
 } from "./helpers/identity-fixture.mjs";
 
 const readRequest = (overrides = {}) => signedRequest({
