@@ -16,11 +16,11 @@ export class EvidenceLedger {
   append(event) {
     const previousHash = this.#records.at(-1)?.hash ?? "GENESIS";
     const record = {
+      ...event,
       evidenceId: randomUUID(),
       sequence: this.#records.length + 1,
       recordedAt: new Date().toISOString(),
-      previousHash,
-      ...event
+      previousHash
     };
     record.hash = sha256(canonicalJson(hashable(record)));
     this.#records.push(Object.freeze(record));
