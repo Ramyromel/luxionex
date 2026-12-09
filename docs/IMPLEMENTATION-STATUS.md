@@ -16,7 +16,7 @@ A feature is marked implemented only when executable code and a relevant automat
 | Decision and outcome evidence records | `src/governance/evidence-ledger.mjs` | Implemented |
 | Payload digest instead of raw payload | Decision Engine and runtime tests | Implemented |
 | Hash-chain integrity verification | Evidence Ledger and tampering test | Implemented |
-| Tests for allow, deny, invalid request, mutation, failure, and tampering | `tests/governance/` | Authored; CI pending |
+| Tests for allow, deny, invalid request, mutation, policy binding, evidence integrity, failure, and tampering | `tests/governance/` | 14/14 passed in CI run 48216755162 |
 
 ## Planned / not implemented
 
@@ -37,4 +37,6 @@ The evidence ledger is in-memory and tamper-evident within the running process. 
 
 ## Verification state
 
-The suite is invoked by `npm test` and CI. Until the branch's CI run completes successfully, tests are authored but not CI-verified. Passing unit tests do not establish production readiness.
+GitHub Actions run [48216755162](https://github.com/Ramyromel/luxionex/actions/runs/48216755162) completed successfully against the PR #6 merge ref at the time of the run: 14 tests passed, TypeScript type-check passed, Next.js production build passed, the vulnerable `tar` dependency assertion passed, and `npm audit --audit-level=low` reported zero vulnerabilities. The tested feature-branch head was `ec770cc61cb5046b99e53b68417ea1aedc1453bb`; the merge ref included base `copilot/luxionex-governance-refresh`.
+
+This evidence applies to that tested revision. Subsequent commits require a fresh CI run. Passing unit tests and build checks do not establish production readiness.
