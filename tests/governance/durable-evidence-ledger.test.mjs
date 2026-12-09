@@ -95,7 +95,7 @@ test("runtime blocks before executor invocation when durable decision evidence c
     });
     assert.equal(result.status, "blocked");
     assert.equal(calls, 0);
-    assert.ok(result.reasons.includes("APPROVAL_REPLAY_GUARD_FAILURE"));
+    assert.ok(result.reasons.includes("EVIDENCE_DECISION_PERSISTENCE_FAILURE"));
     assert.equal(result.evidenceIntegrity.valid, false);
   });
 });
