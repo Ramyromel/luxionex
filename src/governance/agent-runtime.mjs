@@ -73,7 +73,12 @@ export class AgentRuntime {
         requestId: proposal.requestId,
         decisionId: proposal.decisionId
       }));
-      const resultDigest = sha256(value);
+      let resultDigest = null;
+      try {
+        resultDigest = sha256(value === undefined ? null : value);
+      } catch {
+        // Execution succeeded, but non-JSON output cannot be safely fingerprinted.
+      }
       this.ledger.append({ type: "outcome", ...common, outcome: "executed", resultDigest });
       return { ok: true, status: "executed", decisionId: proposal.decisionId, value, evidence: this.ledger.list({ requestId: proposal.requestId }), evidenceIntegrity: this.ledger.verify() };
     } catch (error) {
