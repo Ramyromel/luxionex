@@ -137,3 +137,30 @@ test("successful executor with undefined output is still recorded as executed", 
   assert.equal(ledger.list().at(-1).outcome, "executed");
   assert.equal(ledger.verify().valid, true);
 });
+
+import { readFile } from "node:fs/promises";
+import { CONTROL_CATALOG } from "../../src/governance/control-catalog.mjs";
+
+test("every implemented control has a unique ID and a declared acceptance test", async () => {
+  const ids = CONTROL_CATALOG.map((control) => control.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const control of CONTROL_CATALOG) {
+    assert.match(control.id, /^LUX-CTRL-[A-Z]+-\d{3}$/);
+    assert.ok(control.objective);
+    assert.ok(control.enforcement);
+    assert.ok(control.acceptance);
+    if (control.status === "implemented") {
+      assert.ok(control.testRefs?.length, `${control.id} has no test references`);
+      for (const testRef of control.testRefs) {
+        assert.ok(t.includes(testRef), `${control.id} references missing test: ${testRef}`);
+      }
+    }
+  }
+});
+
+test("implementation status explicitly discloses production gaps", async () => {
+  const status = await readFile(new URL("../../docs/IMPLEMENTATION-STATUS.md", import.meta.url), "utf8");
+  assert.match(status, /Production readiness: \*\*not established\*\*/);
+  assert.match(status, /Durable database or append-only external evidence storage/);
+  assert.match(status, /Authentication and trusted identity/);
+});
