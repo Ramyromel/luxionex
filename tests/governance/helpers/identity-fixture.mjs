@@ -6,14 +6,18 @@ import { createSignedApproval, TrustedIdentityRegistry } from "../../src/governa
 export const TEST_IDENTITY_ID = "test-operator-1";
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 
-export const testIdentityRegistry = new TrustedIdentityRegistry({
-  identities: [{
-    identityId: TEST_IDENTITY_ID,
-    publicKey,
-    status: "active",
-    allowedActions: ["github.issues.list"]
-  }]
-});
+export function createTestIdentityRegistry(status = "active") {
+  return new TrustedIdentityRegistry({
+    identities: [{
+      identityId: TEST_IDENTITY_ID,
+      publicKey,
+      status,
+      allowedActions: ["github.issues.list"]
+    }]
+  });
+}
+
+export const testIdentityRegistry = createTestIdentityRegistry();
 
 export function signedRequest(overrides = {}, approvalOptions = {}) {
   const request = {
@@ -44,16 +48,5 @@ export function createTestRuntime(options = {}) {
   return new AgentRuntime({
     identityRegistry: testIdentityRegistry,
     ...options
-  });
-}
-
-export function signWithTestKey(proposal, options = {}) {
-  return createSignedApproval({
-    proposal,
-    identityId: TEST_IDENTITY_ID,
-    privateKey,
-    policyVersion: options.policyVersion ?? "1.0.0",
-    ...(options.now !== undefined ? { now: options.now } : {}),
-    ...(options.lifetimeMs !== undefined ? { lifetimeMs: options.lifetimeMs } : {})
   });
 }
