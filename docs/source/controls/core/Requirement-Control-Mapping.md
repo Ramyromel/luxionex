@@ -17,7 +17,7 @@ Each requirement MUST map to one or more uniquely identified controls. Each impl
 | LUX-REQ-002 | Assign stable request and decision identifiers and digest | LUX-CTRL-DEC-001 | Runtime evidence records |
 | LUX-REQ-003 | Deny actions absent from the explicit allowlist | LUX-CTRL-POL-001 | Unknown-action test; executor call count = 0 |
 | LUX-REQ-004 | Deny state-changing actions by default | LUX-CTRL-POL-002 | Mutation test; executor call count = 0 |
-| LUX-REQ-005 | Execute only after matching policy authorization | LUX-CTRL-EXE-001 | Authorization-binding test; executor call count = 0 on mismatch |
+| LUX-REQ-005 | Execute only after matching policy authorization and valid evidence integrity | LUX-CTRL-EXE-001 | Authorization-binding test; executor call count = 0 on mismatch |
 | LUX-REQ-006 | Record each allow/deny decision | LUX-CTRL-EVD-001 | Decision event and policy reason codes |
 | LUX-REQ-007 | Record blocked, executed, and failed outcomes | LUX-CTRL-EVD-002 | Outcome event tests |
 | LUX-REQ-008 | Detect evidence tampering and chain breaks | LUX-CTRL-EVD-003 | Hash-chain verification and tampering test |
