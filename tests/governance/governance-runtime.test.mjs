@@ -178,3 +178,18 @@ test("cyclic or non-JSON payload is denied without crashing the evidence path", 
   assert.ok(result.reasons.includes("INVALID_PAYLOAD"));
   assert.equal(result.evidenceIntegrity.valid, true);
 });
+
+test("runtime refuses execution when the evidence chain cannot be verified", async () => {
+  const ledger = {
+    append: () => undefined,
+    list: () => [],
+    verify: () => ({ valid: false, failedAt: 1, reason: "CHAIN_LINK_MISMATCH" })
+  };
+  const runtime = new AgentRuntime({ ledger });
+  let calls = 0;
+  const result = await runtime.run(readRequest(), async () => { calls += 1; });
+
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("EVIDENCE_INTEGRITY_FAILURE"));
+});
