@@ -2,12 +2,19 @@ import { sha256 } from "./canonical-json.mjs";
 import { decisionEngine } from "./decision-engine.mjs";
 import { policyEngine } from "./policy-engine.mjs";
 import { EvidenceLedger } from "./evidence-ledger.mjs";
+import { TrustedIdentityRegistry, verifySignedApproval } from "./identity-approval.mjs";
 
 export class AgentRuntime {
-  constructor({ decisions = decisionEngine, policies = policyEngine, ledger = new EvidenceLedger() } = {}) {
+  constructor({
+    decisions = decisionEngine,
+    policies = policyEngine,
+    ledger = new EvidenceLedger(),
+    identityRegistry = new TrustedIdentityRegistry()
+  } = {}) {
     this.decisions = decisions;
     this.policies = policies;
     this.ledger = ledger;
+    this.identityRegistry = identityRegistry;
   }
 
   async #snapshot(requestId) {
@@ -45,22 +52,86 @@ export class AgentRuntime {
 
     const bindingValid = rawAuthorization?.decisionId === proposal.decisionId
       && rawAuthorization?.requestId === proposal.requestId;
-    const authorization = bindingValid
-      ? rawAuthorization
-      : {
-          decisionId: proposal.decisionId,
-          requestId: proposal.requestId,
-          policyVersion: rawAuthorization?.policyVersion ?? "unavailable",
-          allowed: false,
-          status: "deny",
-          reasons: ["AUTHORIZATION_BINDING_MISMATCH"],
-          controlIds: ["LUX-CTRL-EXE-001"],
-          evaluatedAt: new Date().toISOString()
-        };
-    const explicitlyAllowed = authorization.allowed === true && authorization.status === "allow";
+    let allowed = bindingValid
+      && rawAuthorization.allowed === true
+      && rawAuthorization.status === "allow";
+    let reasons = bindingValid
+      ? [...(rawAuthorization.reasons ?? [])]
+      : ["AUTHORIZATION_BINDING_MISMATCH"];
+    let identity = null;
+    let approvalId = null;
+    let nonceDigest = null;
+
+    if (allowed) {
+      const verified = verifySignedApproval({
+        approval: request?.approval,
+        proposal,
+        policyVersion: rawAuthorization.policyVersion,
+        identityRegistry: this.identityRegistry
+      });
+      if (!verified.ok) {
+        allowed = false;
+        reasons = [verified.reason];
+      } else {
+        identity = verified.identity;
+        approvalId = verified.approvalId;
+        nonceDigest = verified.nonceDigest;
+        // Atomic compare-and-consume: the same signed approval can authorize
+        // at most one runtime invocation, including across local processes.
+        try {
+          if (typeof this.ledger.consumeOnce !== "function") {
+            allowed = false;
+            reasons = ["APPROVAL_REPLAY_GUARD_UNAVAILABLE"];
+          } else {
+            const consumed = await this.ledger.consumeOnce(nonceDigest, {
+              requestId: proposal.requestId,
+              decisionId: proposal.decisionId,
+              identityId: identity.identityId,
+              identityKeyFingerprint: identity.keyFingerprint,
+              approvalId,
+              action: proposal.action,
+              resource: proposal.resource,
+              payloadDigest: proposal.payloadDigest,
+              policyVersion: rawAuthorization.policyVersion
+            });
+            if (!consumed?.consumed) {
+              allowed = false;
+              reasons = ["APPROVAL_ALREADY_CONSUMED"];
+            }
+          }
+        } catch {
+          allowed = false;
+          reasons = ["APPROVAL_REPLAY_GUARD_FAILURE"];
+        }
+      }
+    } else if (reasons.length === 0) {
+      reasons = rawAuthorization?.reasons?.length
+        ? [...rawAuthorization.reasons]
+        : ["POLICY_DENIED"];
+    }
+
+    const authorization = {
+      decisionId: proposal.decisionId,
+      requestId: proposal.requestId,
+      policyVersion: rawAuthorization?.policyVersion ?? "unavailable",
+      allowed,
+      status: allowed ? "allow" : "deny",
+      reasons,
+      controlIds: [
+        ...(rawAuthorization?.controlIds ?? []),
+        "LUX-CTRL-IDN-001",
+        "LUX-CTRL-APR-001",
+        "LUX-CTRL-APR-002"
+      ],
+      evaluatedAt: new Date().toISOString()
+    };
     const common = {
       requestId: proposal.requestId,
       decisionId: proposal.decisionId,
+      actor: identity?.identityId ?? null,
+      identityKeyFingerprint: identity?.keyFingerprint ?? null,
+      approvalId,
+      nonceDigest,
       action: proposal.action,
       resource: proposal.resource,
       payloadDigest: proposal.payloadDigest,
@@ -73,8 +144,8 @@ export class AgentRuntime {
       await this.ledger.append({
         type: "decision",
         ...common,
-        outcome: explicitlyAllowed ? "allow" : "deny",
-        reasons: authorization.reasons ?? []
+        outcome: allowed ? "allow" : "deny",
+        reasons: authorization.reasons
       });
     } catch {
       return {
@@ -86,8 +157,7 @@ export class AgentRuntime {
       };
     }
 
-    if (!explicitlyAllowed) {
-      const reasons = authorization.reasons?.length ? authorization.reasons : ["POLICY_DENIED"];
+    if (!allowed) {
       const recorded = await this.#appendOutcome({
         type: "outcome", ...common, outcome: "blocked", resultDigest: null
       });
@@ -95,7 +165,7 @@ export class AgentRuntime {
         ok: false,
         status: recorded ? "blocked" : "evidence_failure",
         decisionId: proposal.decisionId,
-        reasons: recorded ? reasons : ["EVIDENCE_OUTCOME_PERSISTENCE_FAILURE"],
+        reasons: recorded ? authorization.reasons : ["EVIDENCE_OUTCOME_PERSISTENCE_FAILURE"],
         ...await this.#snapshot(proposal.requestId)
       };
     }
@@ -117,15 +187,15 @@ export class AgentRuntime {
     }
 
     if (typeof executor !== "function") {
-      const reasons = ["EXECUTOR_NOT_CONFIGURED"];
+      const executorReasons = ["EXECUTOR_NOT_CONFIGURED"];
       const recorded = await this.#appendOutcome({
-        type: "outcome", ...common, outcome: "failed", resultDigest: null, reasons
+        type: "outcome", ...common, outcome: "failed", resultDigest: null, reasons: executorReasons
       });
       return {
         ok: false,
         status: recorded ? "failed" : "evidence_failure",
         decisionId: proposal.decisionId,
-        reasons: recorded ? reasons : ["EVIDENCE_OUTCOME_PERSISTENCE_FAILURE"],
+        reasons: recorded ? executorReasons : ["EVIDENCE_OUTCOME_PERSISTENCE_FAILURE"],
         ...await this.#snapshot(proposal.requestId)
       };
     }
@@ -136,7 +206,9 @@ export class AgentRuntime {
         action: proposal.action,
         resource: proposal.resource,
         payload: proposal.payload,
-        actor: proposal.actor,
+        actor: identity.identityId,
+        identityKeyFingerprint: identity.keyFingerprint,
+        approvalId,
         requestId: proposal.requestId,
         decisionId: proposal.decisionId
       }));
