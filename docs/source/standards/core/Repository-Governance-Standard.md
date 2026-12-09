@@ -10,14 +10,9 @@ Draft — Foundational Standard
 
 ## Parent Authority
 
-Derived from:
+## Canonical authority
 
-LUXIONEX Enterprise Constitution
-
-and
-
-LUXIONEX Governance Framework
-
+This artifact follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. Any domain-specific parent reference below identifies subject-matter dependencies only; it does not define an alternate authority order.
 ---
 
 # Purpose
