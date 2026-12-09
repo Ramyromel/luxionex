@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { sha256 } from "./canonical-json.mjs";
 import { decisionEngine } from "./decision-engine.mjs";
 import { policyEngine } from "./policy-engine.mjs";
 import { EvidenceLedger } from "./evidence-ledger.mjs";
@@ -51,7 +51,7 @@ export class AgentRuntime {
         requestId: proposal.requestId,
         decisionId: proposal.decisionId
       }));
-      const resultDigest = randomUUID(); // Correlation token; raw executor output is deliberately not persisted.
+      const resultDigest = sha256(value); // Store only a digest; raw executor output is deliberately not persisted.
       this.ledger.append({ type: "outcome", ...common, outcome: "executed", resultDigest });
       return { ok: true, status: "executed", decisionId: proposal.decisionId, value, evidence: this.ledger.list({ requestId: proposal.requestId }) };
     } catch (error) {
