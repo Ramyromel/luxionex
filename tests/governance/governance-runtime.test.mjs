@@ -143,6 +143,8 @@ test("successful executor with undefined output is still recorded as executed", 
 
 test("every implemented control has a unique ID and a declared acceptance test", async () => {
   const testSource = await readFile(new URL("./governance-runtime.test.mjs", import.meta.url), "utf8");
+  const durableTestSource = await readFile(new URL("./durable-evidence-ledger.test.mjs", import.meta.url), "utf8");
+  const allTestSource = `${testSource}\n${durableTestSource}`;
   const ids = CONTROL_CATALOG.map((control) => control.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const control of CONTROL_CATALOG) {
@@ -153,7 +155,7 @@ test("every implemented control has a unique ID and a declared acceptance test",
     if (control.status === "implemented") {
       assert.ok(control.testRefs?.length, `${control.id} has no test references`);
       for (const testRef of control.testRefs) {
-        assert.ok(testSource.includes(testRef), `${control.id} references missing test: ${testRef}`);
+        assert.ok(allTestSource.includes(testRef), `${control.id} references missing test: ${testRef}`);
       }
     }
   }
@@ -162,7 +164,7 @@ test("every implemented control has a unique ID and a declared acceptance test",
 test("implementation status explicitly discloses production gaps", async () => {
   const status = await readFile(new URL("../../docs/IMPLEMENTATION-STATUS.md", import.meta.url), "utf8");
   assert.match(status, /Production readiness: \*\*not established\*\*/);
-  assert.match(status, /Durable database or append-only external evidence storage/);
+  assert.match(status, /Remote immutable\/WORM evidence storage/);
   assert.match(status, /Authentication and trusted identity/);
 });
 
