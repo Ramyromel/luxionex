@@ -1,5 +1,3 @@
-import { CONTROL_IDS } from "./control-catalog.mjs";
-
 /**
  * The default policy intentionally permits only read-only operations.
  * Deployments must provide a separately reviewed policy before adding actions.
