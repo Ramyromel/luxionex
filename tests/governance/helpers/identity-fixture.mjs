@@ -1,7 +1,7 @@
 import { generateKeyPairSync, randomUUID } from "node:crypto";
-import { AgentRuntime } from "../../src/governance/agent-runtime.mjs";
-import { decisionEngine } from "../../src/governance/decision-engine.mjs";
-import { createSignedApproval, TrustedIdentityRegistry } from "../../src/governance/identity-approval.mjs";
+import { AgentRuntime } from "../../../src/governance/agent-runtime.mjs";
+import { decisionEngine } from "../../../src/governance/decision-engine.mjs";
+import { createSignedApproval, TrustedIdentityRegistry } from "../../../src/governance/identity-approval.mjs";
 
 export const TEST_IDENTITY_ID = "test-operator-1";
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
