@@ -164,3 +164,16 @@ test("implementation status explicitly discloses production gaps", async () => {
   assert.match(status, /Durable database or append-only external evidence storage/);
   assert.match(status, /Authentication and trusted identity/);
 });
+
+test("cyclic or non-JSON payload is denied without crashing the evidence path", async () => {
+  const runtime = new AgentRuntime();
+  const payload = {};
+  payload.self = payload;
+  let calls = 0;
+  const result = await runtime.run(readRequest({ payload }), async () => { calls += 1; });
+
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("INVALID_PAYLOAD"));
+  assert.equal(result.evidenceIntegrity.valid, true);
+});
