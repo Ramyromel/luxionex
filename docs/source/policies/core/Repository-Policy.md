@@ -22,16 +22,7 @@ The objective is to ensure:
 - Traceable changes
 - Long-term maintainability
 
-This policy derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Repository Governance Standard
-        ↓
-Repository Policy
-
+This policy derives authority from the canonical hierarchy described in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md).
 ---
 
 # 2. Scope
