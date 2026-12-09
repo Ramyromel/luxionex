@@ -17,12 +17,12 @@ A feature is marked implemented only when executable code and a relevant automat
 | Durable local JSONL evidence ledger | `src/governance/file-evidence-ledger.mjs` | Implemented |
 | Restart persistence and record recovery | Durable ledger tests | Implemented |
 | Local cooperating-writer serialization | Exclusive lock file and concurrent append test | Implemented |
-| Per-append file synchronization | `FileEvidenceLedger.append` calls file-handle sync | Implemented |
+| Per-append file and directory synchronization | `FileEvidenceLedger.append` syncs file contents and directory metadata | Implemented |
 | Fail-closed behavior on corrupt/truncated ledger | Durable ledger and runtime tests | Implemented |
 | Explicit handling when post-execution evidence cannot be persisted | `AgentRuntime.run` returns `evidence_failure` / `completed_unrecorded` | Implemented |
 | Payload digest instead of raw payload | Decision Engine and runtime tests | Implemented |
 | Hash-chain integrity verification | Evidence Ledger and tampering tests | Implemented |
-| Governance and durable-storage tests | `tests/governance/` | Automated tests added; latest CI pending |
+| Governance and durable-storage tests | `tests/governance/` | 21/21 passed in CI run 48221004612 |
 
 ## Planned / not implemented
 
@@ -49,4 +49,4 @@ Production readiness remains **not established**. The local ledger is a developm
 
 ## Verification state
 
-The prior CI run [48216755162](https://github.com/Ramyromel/luxionex/actions/runs/48216755162) verified the earlier governance-only revision (14 tests, type-check, production build, and zero npm audit vulnerabilities). It does **not** verify the durable-ledger changes in this branch. A fresh CI run is required before treating this increment as verified.
+GitHub Actions run [48221004612](https://github.com/Ramyromel/luxionex/actions/runs/48221004612) completed successfully against feature head `3572e26103b74a80a86eff2c4627397c1a87649c`: 21 tests passed, TypeScript type-check passed, Next.js production build passed, the vulnerable `tar` dependency assertion passed, and `npm audit --audit-level=low` reported zero vulnerabilities. This verifies the current feature head at the time of the run; later source changes require a fresh CI run. Passing CI does not establish production readiness.
