@@ -58,6 +58,18 @@ export class AgentRuntime {
       return { ...result, evidence: this.ledger.list({ requestId: proposal.requestId }), evidenceIntegrity: this.ledger.verify() };
     }
 
+    const preExecutionIntegrity = this.ledger.verify();
+    if (!preExecutionIntegrity.valid) {
+      return {
+        ok: false,
+        status: "blocked",
+        decisionId: proposal.decisionId,
+        reasons: ["EVIDENCE_INTEGRITY_FAILURE"],
+        evidence: this.ledger.list({ requestId: proposal.requestId }),
+        evidenceIntegrity: preExecutionIntegrity
+      };
+    }
+
     if (typeof executor !== "function") {
       const result = { ok: false, status: "failed", decisionId: proposal.decisionId, reasons: ["EXECUTOR_NOT_CONFIGURED"] };
       this.ledger.append({ type: "outcome", ...common, outcome: "failed", resultDigest: null, reasons: result.reasons });
