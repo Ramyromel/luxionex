@@ -22,30 +22,10 @@ reviewable, and aligned with LUXIONEX governance principles.
 
 # 1. Policy Authority
 
-This policy is derived from the LUXIONEX Enterprise Constitution and
-Governance Framework.
+## Canonical authority
 
-Governance hierarchy:
+This artifact follows the single normative hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md): **Enterprise Constitution → Governance Framework → Standards → Policies → Controls → Procedures → Specifications → Templates**. Any domain-specific parent reference below identifies subject-matter dependencies only; it does not define an alternate authority order.
 
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Standards
-        ↓
-Policies
-        ↓
-Controls
-        ↓
-Procedures
-        ↓
-Specifications
-        ↓
-Templates
-
-No change process may bypass higher-level governance requirements.
-
----
 
 # 2. Change Management Principles
 
