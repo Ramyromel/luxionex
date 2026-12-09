@@ -54,6 +54,14 @@ const documents = [
     href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/controls/core/Control-Catalog.md",
   },
   {
+    number: "09",
+    category: "Identity",
+    title: "Identity and Signed Approval Standard",
+    description:
+      "Trusted Ed25519 identities, decision-bound approvals, expiry, and one-time replay prevention.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/standards/core/Identity-and-Approval-Standard.md",
+  },
+  {
     number: "08",
     category: "Status",
     title: "Implementation Status",
@@ -102,7 +110,7 @@ export default function Home() {
         <div className="hero-copy">
           <p className="eyebrow">
             <span className="status-dot" aria-hidden="true" />
-            Governance framework <span className="eyebrow-divider">/</span> v0.2
+            Governance framework <span className="eyebrow-divider">/</span> v0.3
           </p>
           <h1 id="hero-title">
             Build with clarity.
@@ -252,10 +260,12 @@ export default function Home() {
           </a>
         </div>
         <p className="section-intro">
-          The governance core includes request validation, default-deny policy evaluation,
-          a mandatory execution gate, and tamper-evident in-memory evidence. Durable audit
-          storage, authenticated identities, external adapters, and production deployment
-          are not implemented. An allow decision does not prove an external action occurred.
+          The prototype includes request validation, default-deny policy evaluation,
+          trusted Ed25519 public-key identities, signed decision-bound approvals,
+          one-time local replay prevention, and a durable local evidence ledger.
+          Administrative identity enrollment, key custody and rotation, distributed
+          replay protection, external adapters, and production deployment are not implemented.
+          An allow decision does not prove an external action occurred.
         </p>
       </section>
 
