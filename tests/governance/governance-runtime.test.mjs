@@ -142,7 +142,7 @@ test("successful executor with undefined output is still recorded as executed", 
 
 
 test("every implemented control has a unique ID and a declared acceptance test", async () => {
-  const testSource = await readFile(new URL("./governance-runtime.test.mjs", import.meta.url), "utf8");\n  const durableTestSource = await readFile(new URL("./durable-evidence-ledger.test.mjs", import.meta.url), "utf8");\n  const allTestSource = `${testSource}\\n${durableTestSource}`;
+  const testSource = await readFile(new URL("./governance-runtime.test.mjs", import.meta.url), "utf8");\n  const durableTestSource = await readFile(new URL("./durable-evidence-ledger.test.mjs", import.meta.url), "utf8");\n  const allTestSource = `${testSource}\n${durableTestSource}`;
   const ids = CONTROL_CATALOG.map((control) => control.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const control of CONTROL_CATALOG) {
