@@ -147,6 +147,12 @@ export class FileEvidenceLedger {
         );
         await handle.writeFile(`${canonicalJson(record)}\n`, "utf8");
         await handle.sync();
+        const directoryHandle = await open(path.dirname(this.#filePath), constants.O_RDONLY);
+        try {
+          await directoryHandle.sync();
+        } finally {
+          await directoryHandle.close();
+        }
       } finally {
         await handle?.close();
       }
