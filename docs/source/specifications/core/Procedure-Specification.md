@@ -16,16 +16,7 @@ This specification defines the required structure, lifecycle, and quality requir
 
 The objective is to ensure that governance procedures are consistent, repeatable, auditable, and aligned with approved standards and policies.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Procedure Governance Standard
-        ↓
-Procedure Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope
