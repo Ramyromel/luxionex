@@ -105,3 +105,35 @@ test("custom policy can narrow the allowlist but cannot bypass the runtime gate"
   assert.equal(result.status, "blocked");
   assert.equal(calls, 0);
 });
+
+test("authorization must be bound to the exact decision and request", async () => {
+  const runtime = new AgentRuntime({
+    policies: {
+      evaluate: (proposal) => ({
+        decisionId: "another-decision",
+        requestId: proposal.requestId,
+        policyVersion: "test",
+        allowed: true,
+        status: "allow",
+        reasons: [],
+        controlIds: []
+      })
+    }
+  });
+  let calls = 0;
+  const result = await runtime.run(readRequest(), async () => { calls += 1; });
+
+  assert.equal(result.status, "blocked");
+  assert.equal(calls, 0);
+  assert.ok(result.reasons.includes("AUTHORIZATION_BINDING_MISMATCH"));
+});
+
+test("successful executor with undefined output is still recorded as executed", async () => {
+  const ledger = new EvidenceLedger();
+  const runtime = new AgentRuntime({ ledger });
+  const result = await runtime.run(readRequest(), async () => undefined);
+
+  assert.equal(result.status, "executed");
+  assert.equal(ledger.list().at(-1).outcome, "executed");
+  assert.equal(ledger.verify().valid, true);
+});
