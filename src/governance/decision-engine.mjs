@@ -15,11 +15,10 @@ export class DecisionEngine {
     if (source.requestId !== undefined && (typeof source.requestId !== "string" || source.requestId.trim() === "")) {
       errors.push("INVALID_REQUEST_ID");
     }
-    if (source.payload !== undefined && !isJsonSerializable(source.payload)) {
-      errors.push("INVALID_PAYLOAD");
-    }
+    const payloadValid = source.payload === undefined || isJsonSerializable(source.payload);
+    if (!payloadValid) errors.push("INVALID_PAYLOAD");
 
-    const payload = source.payload ?? null;
+    const payload = payloadValid ? (source.payload ?? null) : null;
     return Object.freeze({
       decisionId: randomUUID(),
       requestId: typeof source.requestId === "string" && source.requestId.trim() ? source.requestId : randomUUID(),
