@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isJsonSerializable, sha256 } from "./canonical-json.mjs";
 
-const REQUIRED_TEXT = ["actor", "action", "resource"];
+const REQUIRED_TEXT = ["action", "resource"];
 
 export class DecisionEngine {
   prepare(input = {}) {
