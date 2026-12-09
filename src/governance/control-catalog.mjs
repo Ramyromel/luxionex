@@ -15,4 +15,4 @@ export const CONTROL_CATALOG = Object.freeze([
   { id: "LUX-CTRL-OPS-001", domain: "operations", title: "Explicit runtime scope", objective: "Prevent documentation from implying production readiness", enforcement: "README and implementation status", acceptance: "Storage, identity, deployment, and external adapters are labelled not implemented", status: "implemented" }
 ]);
 
-export const CONTROL_IDS = Object.freeze(CONTROL_CATALOG.map((control) => control.id));, testRefs: ["implementation scope is explicitly disclosed"]
+export const CONTROL_IDS = Object.freeze(CONTROL_CATALOG.map((control) => control.id));, testRefs: ["implementation status explicitly discloses production gaps"]
