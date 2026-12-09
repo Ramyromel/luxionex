@@ -95,6 +95,12 @@ export function createSignedApproval({
   }
   const privateKeyObject = privateKey?.type === "private" ? privateKey : createPrivateKey(privateKey);
   if (privateKeyObject.asymmetricKeyType !== "ed25519") throw new TypeError("Only Ed25519 signing keys are accepted");
+  const nonceValue = nonce ?? randomBytes(32).toString("base64url");
+  if (typeof nonceValue !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(nonceValue)
+      || Buffer.from(nonceValue, "base64url").length !== 32
+      || Buffer.from(nonceValue, "base64url").toString("base64url") !== nonceValue) {
+    throw new TypeError("nonce must encode exactly 32 random bytes using base64url");
+  }
   const payload = {
     version: 1,
     audience: AUDIENCE,
