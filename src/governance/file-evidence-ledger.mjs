@@ -62,8 +62,8 @@ export class FileEvidenceLedger {
       throw error;
     }
     if (content.length === 0) return [];
-    if (!content.endsWith("\\n")) throw new EvidenceLedgerError("LEDGER_TRUNCATED_RECORD");
-    return content.slice(0, -1).split("\\n").map((line, index) => {
+    if (!content.endsWith("\n")) throw new EvidenceLedgerError("LEDGER_TRUNCATED_RECORD");
+    return content.slice(0, -1).split("\n").map((line, index) => {
       try { return JSON.parse(line); }
       catch { throw new EvidenceLedgerError("LEDGER_PARSE_FAILURE", `Invalid JSON at record ${index + 1}`); }
     });
