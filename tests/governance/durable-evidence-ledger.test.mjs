@@ -73,7 +73,7 @@ test("truncated final record is detected rather than silently discarded", async 
   });
 });
 
-test("runtime awaits durable evidence writes and refuses execution when the ledger is corrupt", async () => {
+test("runtime awaits durable evidence writes and returns a verified execution record", async () => {
   await withLedger(async (filePath) => {
     const ledger = new FileEvidenceLedger({ filePath });
     const runtime = new AgentRuntime({ ledger });
@@ -88,4 +88,45 @@ test("runtime awaits durable evidence writes and refuses execution when the ledg
     assert.equal((await ledger.verify()).valid, true);
     assert.deepEqual((await ledger.list()).map((record) => record.type), ["decision", "outcome"]);
   });
+});
+
+test("runtime blocks before executor invocation when durable decision evidence cannot be written", async () => {
+  await withLedger(async (filePath) => {
+    await writeFile(filePath, '{"truncated":true}', { mode: 0o600 });
+    const ledger = new FileEvidenceLedger({ filePath });
+    const runtime = new AgentRuntime({ ledger });
+    let calls = 0;
+    const result = await runtime.run({
+      requestId: "corrupt-ledger-request", actor: "test-suite",
+      action: "github.issues.list", resource: "Ramyromel/luxionex",
+      payload: { state: "open" }
+    }, async () => { calls += 1; });
+    assert.equal(result.status, "blocked");
+    assert.equal(calls, 0);
+    assert.ok(result.reasons.includes("EVIDENCE_DECISION_PERSISTENCE_FAILURE"));
+    assert.equal(result.evidenceIntegrity.valid, false);
+  });
+});
+
+test("runtime distinguishes completed execution from missing outcome evidence", async () => {
+  let appends = 0;
+  const ledger = {
+    append: async () => {
+      appends += 1;
+      if (appends === 2) throw Object.assign(new Error("disk unavailable"), { code: "EIO" });
+    },
+    list: async () => [],
+    verify: async () => ({ valid: true, recordsVerified: 1 })
+  };
+  const runtime = new AgentRuntime({ ledger });
+  let calls = 0;
+  const result = await runtime.run({
+    requestId: "outcome-write-failure", actor: "test-suite",
+    action: "github.issues.list", resource: "Ramyromel/luxionex",
+    payload: { state: "open" }
+  }, async () => { calls += 1; return { completed: true }; });
+  assert.equal(calls, 1);
+  assert.equal(result.status, "evidence_failure");
+  assert.equal(result.execution, "completed_unrecorded");
+  assert.ok(result.reasons.includes("EXECUTION_COMPLETED_BUT_OUTCOME_EVIDENCE_NOT_PERSISTED"));
 });
