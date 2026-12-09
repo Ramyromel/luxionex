@@ -16,16 +16,7 @@ This specification defines the governance requirements for compliance management
 
 The objective is to ensure that governance requirements are systematically assessed, verified, documented, and continuously improved.
 
-This specification derives authority from:
-
-Enterprise Constitution
-        ↓
-Governance Framework
-        ↓
-Compliance Governance Standard
-        ↓
-Compliance Specification
-
+This specification is subordinate to the canonical hierarchy in the [Architecture and Governance Model](../../architecture/Architecture-Governance-Model.md). Domain-specific standards define its subject-matter requirements; they do not create a separate authority order.
 ---
 
 # 2. Scope
