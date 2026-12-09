@@ -143,7 +143,7 @@ export class FileEvidenceLedger {
       const records = await this.#readRecords();
       if (!verifyRecords(records).valid) throw new EvidenceLedgerError("LEDGER_INTEGRITY_FAILURE");
       if (records.some((record) =>
-        record.type === "approval_consumed" && record.replayKeyDigest === replayKeyDigest
+        record.type === "approval_consumed" && (record.replayKeyDigest === replayKeyDigest\n          || (record.identityId === event.identityId && record.approvalId === event.approvalId))
       )) return { consumed: false, record: null };
       const record = await this.#appendUnlocked({
         type: "approval_consumed", ...event, replayKeyDigest
