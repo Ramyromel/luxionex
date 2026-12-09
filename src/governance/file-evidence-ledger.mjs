@@ -62,8 +62,10 @@ export class FileEvidenceLedger {
       throw error;
     }
     if (content.length === 0) return [];
-    if (!content.endsWith("\n")) throw new EvidenceLedgerError("LEDGER_TRUNCATED_RECORD");
-    return content.slice(0, -1).split("\n").map((line, index) => {
+    if (!content.endsWith("
+")) throw new EvidenceLedgerError("LEDGER_TRUNCATED_RECORD");
+    return content.slice(0, -1).split("
+").map((line, index) => {
       try { return JSON.parse(line); }
       catch { throw new EvidenceLedgerError("LEDGER_PARSE_FAILURE", `Invalid JSON at record ${index + 1}`); }
     });
@@ -116,7 +118,8 @@ export class FileEvidenceLedger {
         constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0),
         0o600
       );
-      await handle.writeFile(`${canonicalJson(record)}\n`, "utf8");
+      await handle.writeFile(`${canonicalJson(record)}
+`, "utf8");
       await handle.sync();
       const directoryHandle = await open(path.dirname(this.#filePath), constants.O_RDONLY);
       try { await directoryHandle.sync(); }
@@ -143,7 +146,8 @@ export class FileEvidenceLedger {
       const records = await this.#readRecords();
       if (!verifyRecords(records).valid) throw new EvidenceLedgerError("LEDGER_INTEGRITY_FAILURE");
       if (records.some((record) =>
-        record.type === "approval_consumed" && (record.replayKeyDigest === replayKeyDigest\n          || (record.identityId === event.identityId && record.approvalId === event.approvalId))
+        record.type === "approval_consumed" && (record.replayKeyDigest === replayKeyDigest
+          || (record.identityId === event.identityId && record.approvalId === event.approvalId))
       )) return { consumed: false, record: null };
       const record = await this.#appendUnlocked({
         type: "approval_consumed", ...event, replayKeyDigest
