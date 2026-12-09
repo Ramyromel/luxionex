@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { FileEvidenceLedger } from "../../src/governance/file-evidence-ledger.mjs";
-import { AgentRuntime } from "../../src/governance/agent-runtime.mjs";
+import { createTestRuntime, signedRequest } from "./helpers/identity-fixture.mjs";
 
 async function withLedger(run) {
   const directory = await mkdtemp(path.join(tmpdir(), "luxionex-ledger-"));
@@ -76,7 +76,7 @@ test("truncated final record is detected rather than silently discarded", async 
 test("runtime awaits durable evidence writes and returns a verified execution record", async () => {
   await withLedger(async (filePath) => {
     const ledger = new FileEvidenceLedger({ filePath });
-    const runtime = new AgentRuntime({ ledger });
+    const runtime = createTestRuntime({ ledger });
     let calls = 0;
     const result = await runtime.run({
       requestId: "durable-runtime-1", actor: "test-suite",
@@ -86,7 +86,7 @@ test("runtime awaits durable evidence writes and returns a verified execution re
     assert.equal(result.status, "executed");
     assert.equal(calls, 1);
     assert.equal((await ledger.verify()).valid, true);
-    assert.deepEqual((await ledger.list()).map((record) => record.type), ["decision", "outcome"]);
+    assert.deepEqual((await ledger.list()).map((record) => record.type), ["approval_consumed", "decision", "outcome"]);
   });
 });
 
@@ -94,7 +94,7 @@ test("runtime blocks before executor invocation when durable decision evidence c
   await withLedger(async (filePath) => {
     await writeFile(filePath, '{"truncated":true}', { mode: 0o600 });
     const ledger = new FileEvidenceLedger({ filePath });
-    const runtime = new AgentRuntime({ ledger });
+    const runtime = createTestRuntime({ ledger });
     let calls = 0;
     const result = await runtime.run({
       requestId: "corrupt-ledger-request", actor: "test-suite",
@@ -111,14 +111,14 @@ test("runtime blocks before executor invocation when durable decision evidence c
 test("runtime distinguishes completed execution from missing outcome evidence", async () => {
   let appends = 0;
   const ledger = {
-    append: async () => {
+    consumeOnce: async () => ({ consumed: true }),\n    append: async () => {
       appends += 1;
       if (appends === 2) throw Object.assign(new Error("disk unavailable"), { code: "EIO" });
     },
     list: async () => [],
     verify: async () => ({ valid: true, recordsVerified: 1 })
   };
-  const runtime = new AgentRuntime({ ledger });
+  const runtime = createTestRuntime({ ledger });
   let calls = 0;
   const result = await runtime.run({
     requestId: "outcome-write-failure", actor: "test-suite",
@@ -129,4 +129,41 @@ test("runtime distinguishes completed execution from missing outcome evidence", 
   assert.equal(result.status, "evidence_failure");
   assert.equal(result.execution, "completed_unrecorded");
   assert.ok(result.reasons.includes("EXECUTION_COMPLETED_BUT_OUTCOME_EVIDENCE_NOT_PERSISTED"));
+});
+
+test("file ledger atomically consumes a signed approval nonce across concurrent instances", async () => {
+  await withLedger(async (filePath) => {
+    const ledgers = Array.from({ length: 4 }, () => new FileEvidenceLedger({ filePath }));
+    const replayKey = "b".repeat(64);
+    const attempts = await Promise.all(Array.from({ length: 16 }, (_, index) =>
+      ledgers[index % ledgers.length].consumeOnce(replayKey, {
+        requestId: "one-time-request",
+        decisionId: "one-time-decision",
+        identityId: "operator-1",
+        approvalId: "approval-1"
+      })
+    ));
+    assert.equal(attempts.filter((attempt) => attempt.consumed).length, 1);
+    const ledger = new FileEvidenceLedger({ filePath });
+    assert.equal((await ledger.list()).filter((record) => record.type === "approval_consumed").length, 1);
+    assert.equal((await ledger.verify()).valid, true);
+    assert.equal((await ledger.consumeOnce(replayKey, { requestId: "replay" })).consumed, false);
+  });
+});
+
+test("one signed approval remains consumed after reopening the file ledger", async () => {
+  await withLedger(async (filePath) => {
+    const request = signedRequest({ requestId: "persistent-approval-replay" });
+    const firstRuntime = createTestRuntime({ ledger: new FileEvidenceLedger({ filePath }) });
+    let firstCalls = 0;
+    assert.equal((await firstRuntime.run(request, async () => { firstCalls += 1; })).status, "executed");
+
+    const reopenedRuntime = createTestRuntime({ ledger: new FileEvidenceLedger({ filePath }) });
+    let secondCalls = 0;
+    const replay = await reopenedRuntime.run(request, async () => { secondCalls += 1; });
+    assert.equal(replay.status, "blocked");
+    assert.ok(replay.reasons.includes("APPROVAL_ALREADY_CONSUMED"));
+    assert.equal(firstCalls, 1);
+    assert.equal(secondCalls, 0);
+  });
 });
