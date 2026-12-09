@@ -127,7 +127,11 @@ export function verifySignedApproval({
     return deny("APPROVAL_SCHEMA_INVALID");
   }
   if (payload.version !== 1 || payload.audience !== AUDIENCE) return deny("APPROVAL_AUDIENCE_OR_VERSION_INVALID");
-  if (typeof payload.nonce !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(payload.nonce)\n      || Buffer.from(payload.nonce, "base64url").length !== 32\n      || Buffer.from(payload.nonce, "base64url").toString("base64url") !== payload.nonce) {\n    return deny("APPROVAL_NONCE_INVALID");\n  }
+  if (typeof payload.nonce !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(payload.nonce)
+      || Buffer.from(payload.nonce, "base64url").length !== 32
+      || Buffer.from(payload.nonce, "base64url").toString("base64url") !== payload.nonce) {
+    return deny("APPROVAL_NONCE_INVALID");
+  }
   if (typeof payload.approvalId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.approvalId)) return deny("APPROVAL_ID_INVALID");
 
   const identityResult = identityRegistry?.resolve?.(payload.identityId, proposal.action);
