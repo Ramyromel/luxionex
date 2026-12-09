@@ -1,291 +1,41 @@
 # LUXIONEX Evidence Governance Standard
 
-## Version
+- ID: LUX-STD-EVID-GOV-001
+- Version: 0.2
+- Status: Draft — foundational standard
+- Authority: Enterprise Constitution → Governance Framework
 
-v0.1
+## 1. Purpose and scope
 
-## Status
+This standard governs the creation, collection, classification, validation, preservation, and use of evidence for decisions, changes, security activities, and verification.
 
-Draft — Foundational Standard
+## 2. Evidence principles
 
-## Parent Authority
+Evidence MUST be attributable, relevant, accurate, traceable, and protected from undetected alteration. Significant decisions and changes MUST reference supporting evidence. Evidence records MUST NOT contain credentials or unnecessary raw payloads.
 
-Derived from:
+## 3. Evidence classes
 
-LUXIONEX Enterprise Constitution
+- **Informational:** notes, discussions, and initial observations; context only.
+- **Supporting:** technical analysis, test output, and review records.
+- **Verified:** evidence whose source and acceptance criteria were checked and whose result is reproducible.
+- **Approval:** an authorized approval record. Approval evidence does not exist merely because a caller supplies an approval flag.
 
-and
+A higher evidence class requires stronger source and verification checks; classification alone does not make evidence authoritative.
 
-LUXIONEX Governance Framework
+## 4. Required metadata
 
----
+Where applicable, evidence MUST contain evidence ID, source, owner/actor, creation time, related request and decision IDs, related requirement/control IDs, classification, verification status, integrity metadata, and retention status.
 
-# Purpose
+## 5. Runtime evidence
 
-This standard defines the governance requirements for the creation,
-collection, classification, validation, preservation, and usage of evidence
-within LUXIONEX.
+Runtime decisions and outcomes MUST follow the [Runtime Evidence Standard](Runtime-Evidence-Standard.md). The reference implementation records decision and outcome events, payload digests, policy version, control IDs, timestamps, and a SHA-256 hash chain.
 
-Evidence governance ensures that important decisions, system changes,
-security activities, and compliance activities maintain a verifiable and
-traceable foundation.
+## 6. Integrity and limitations
 
----
+The current implementation is an in-memory, process-local hash chain. It can detect changes to records presented for verification, but it is not durable, signed, externally timestamped, independently anchored, or resistant to an attacker who can rewrite the complete ledger. Do not describe it as tamper-proof or production audit storage.
 
-# 1. Scope
+Production evidence requires durable append-only persistence, authenticated identity, access control, retention and deletion policy, backup/recovery, key custody, and independent verification. These capabilities are not implemented.
 
-This standard applies to:
+## 7. Lifecycle
 
-- Architecture decisions
-- Security assessments
-- Software changes
-- Governance reviews
-- Compliance activities
-- Verification activities
-- Operational decisions
-
----
-
-# 2. Evidence Governance Principles
-
-## 2.1 Evidence-Based Decision Making
-
-Significant decisions MUST be supported by appropriate evidence.
-
-Evidence SHOULD demonstrate:
-
-- Context of the decision
-- Problem definition
-- Analysis performed
-- Alternatives considered
-- Final decision rationale
-- Verification results
-
----
-
-## 2.2 Evidence Integrity
-
-Evidence MUST maintain:
-
-- Authenticity
-- Accuracy
-- Traceability
-- Preservation history
-- Ownership information
-
-Evidence records MUST NOT be modified without maintaining change history.
-
----
-
-## 2.3 Evidence Traceability
-
-Every important governance artifact SHOULD be traceable to:
-
-- Source evidence
-- Decision record
-- Responsible owner
-- Review activity
-- Verification outcome
-
-The relationship between decisions and evidence MUST remain discoverable.
-
----
-
-# 3. Evidence Classification Model
-
-LUXIONEX evidence is classified into the following categories:
-
-## Level 1 — Informational Evidence
-
-Examples:
-
-- Notes
-- Discussions
-- Initial observations
-- Research references
-
-Purpose:
-
-Provide context and background information.
-
----
-
-## Level 2 — Supporting Evidence
-
-Examples:
-
-- Technical analysis
-- Test results
-- Security reports
-- Design reviews
-
-Purpose:
-
-Support engineering and governance decisions.
-
----
-
-## Level 3 — Verified Evidence
-
-Examples:
-
-- Approved assessments
-- Validated test results
-- Independent reviews
-- Audit records
-
-Purpose:
-
-Provide authoritative verification.
-
----
-
-## Level 4 — Constitutional Evidence
-
-Examples:
-
-- Governance approvals
-- Major architectural decisions
-- Strategic decisions
-
-Purpose:
-
-Support decisions affecting LUXIONEX foundational direction.
-
----
-
-# 4. Evidence Lifecycle
-
-Evidence follows these lifecycle stages:
-
-## Creation
-
-Requirements:
-
-- Defined purpose
-- Identified owner
-- Recorded source
-
----
-
-## Collection
-
-Requirements:
-
-- Proper storage location
-- Metadata recording
-- Classification assignment
-
----
-
-## Review
-
-Requirements:
-
-- Accuracy validation
-- Completeness assessment
-- Impact evaluation
-
----
-
-## Approval
-
-Requirements:
-
-- Authorized reviewer
-- Decision confirmation
-- Final record preservation
-
----
-
-## Preservation
-
-Requirements:
-
-- Historical retention
-- Version tracking
-- Controlled access
-
----
-
-# 5. Evidence Metadata Requirements
-
-Evidence records SHOULD include:
-
-- Evidence ID
-- Title
-- Description
-- Creation date
-- Owner
-- Source
-- Classification level
-- Related decision
-- Verification status
-
----
-
-# 6. Evidence and Change Management
-
-Significant changes MUST reference related evidence.
-
-Change records SHOULD include:
-
-- Reason for change
-- Expected impact
-- Validation evidence
-- Approval record
-
----
-
-# 7. Evidence Verification
-
-Evidence verification may include:
-
-- Source validation
-- Technical review
-- Security review
-- Independent assessment
-- Reproducibility checks
-
-Verification results MUST be documented.
-
----
-
-# 8. Governance Integration
-
-Evidence governance supports:
-
-- Architecture Governance
-- Security Governance
-- Repository Governance
-- Compliance Governance
-
-Evidence provides the foundation for accountable governance decisions.
-
----
-
-# Version History
-
-| Version | Description |
-|---|---|
-| v0.1 | Initial evidence governance standard |
-
----
-
-# Approval
-
-Document Owner:
-
-LUXIONEX Governance Authority
-
-Document Status:
-
-Draft
-
-Version:
-
-v0.1
-
-Date:
-
-2026
+Evidence follows creation, collection, validation, classification, review, preservation, and controlled disposal. Any transformation MUST preserve source reference and change history. Retention requirements must be defined before production use.
