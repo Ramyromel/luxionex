@@ -6,10 +6,6 @@ function hashable(record) {
   return body;
 }
 
-/**
- * Process-local, append-only, tamper-evident evidence ledger.
- * This is NOT durable storage and is reset when the process restarts.
- */
 export class EvidenceLedger {
   #records = [];
 
@@ -25,6 +21,15 @@ export class EvidenceLedger {
     record.hash = sha256(canonicalJson(hashable(record)));
     this.#records.push(Object.freeze(record));
     return record;
+  }
+
+  consumeOnce(replayKeyDigest, event) {
+    if (this.#records.some((record) =>
+      record.type === "approval_consumed" && (record.replayKeyDigest === replayKeyDigest
+        || (record.identityId === event.identityId && record.approvalId === event.approvalId))
+    )) return { consumed: false, record: null };
+    const record = this.append({ ...event, type: "approval_consumed", replayKeyDigest });
+    return { consumed: true, record };
   }
 
   list({ requestId } = {}) {

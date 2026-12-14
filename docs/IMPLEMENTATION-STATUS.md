@@ -11,42 +11,46 @@ A feature is marked implemented only when executable code and a relevant automat
 | Capability | Evidence | Status |
 |---|---|---|
 | Request validation and normalized decision proposal | `src/governance/decision-engine.mjs` | Implemented |
+| Caller-supplied decision ID validation for signed binding | Decision Engine | Implemented |
 | Explicit default-deny action policy | `src/governance/policy-engine.mjs` | Implemented |
-| Mandatory authorization gate | `src/governance/agent-runtime.mjs` | Implemented |
-| In-memory hash-chained evidence ledger | `src/governance/evidence-ledger.mjs` | Implemented |
+| Mandatory policy and identity approval gate | `src/governance/agent-runtime.mjs` | Implemented |
+| Trusted Ed25519 public-key registry | `TrustedIdentityRegistry` | Implemented |
+| Explicit per-identity action scopes | `TrustedIdentityRegistry.resolve` | Implemented |
+| In-process identity suspension and revocation | `TrustedIdentityRegistry.suspend / revoke` | Implemented |
+| Exact decision-bound Ed25519 approval verification | `verifySignedApproval` | Implemented |
+| Maximum five-minute approval lifetime and audience check | Signed approval verifier | Implemented |
+| Atomic one-time nonce consumption in memory | `EvidenceLedger.consumeOnce` | Implemented |
+| Atomic one-time nonce consumption in local durable ledger | `FileEvidenceLedger.consumeOnce` | Implemented |
 | Durable local JSONL evidence ledger | `src/governance/file-evidence-ledger.mjs` | Implemented |
-| Restart persistence and record recovery | Durable ledger tests | Implemented |
-| Local cooperating-writer serialization | Exclusive lock file and concurrent append test | Implemented |
-| Per-append file and directory synchronization | `FileEvidenceLedger.append` syncs file contents and directory metadata | Implemented |
-| Fail-closed behavior on corrupt/truncated ledger | Durable ledger and runtime tests | Implemented |
-| Explicit handling when post-execution evidence cannot be persisted | `AgentRuntime.run` returns `evidence_failure` / `completed_unrecorded` | Implemented |
-| Payload digest instead of raw payload | Decision Engine and runtime tests | Implemented |
-| Hash-chain integrity verification | Evidence Ledger and tampering tests | Implemented |
-| Governance and durable-storage tests | `tests/governance/` | 21/21 passed in CI run 48221004612 |
+| Verified actor attribution | Runtime derives actor from registered key, not request actor | Implemented |
+| Evidence records approval and key fingerprint without raw nonce/signature | Runtime and ledger tests | Implemented |
+| Replay, tampering, expiry, scope, and concurrency tests | `tests/governance/` | 34/34 passed in CI run 48223288338 |
 
 ## Planned / not implemented
 
+- Authenticated administrative identity enrollment and durable registry management.
+- Key custody service, HSM/KMS integration, secure key generation/storage guidance, and rotation protocol.
+- Multi-party/quorum approval and separation-of-duties workflow.
+- External trusted timestamping and non-repudiation service.
+- Distributed replay protection across hosts, network filesystems, or multiple regions.
 - Remote immutable/WORM evidence storage or external anchoring.
-- Authentication and trusted identity for the `actor` field; actor remains caller-supplied metadata.
-- Cryptographic signing, key rotation, external timestamping, and non-repudiation.
-- Distributed ordering and locking across hosts or network filesystems.
-- Automatic stale-lock recovery; stale locks intentionally fail closed and require operator investigation.
-- Formal retention, privacy, deletion, encryption-at-rest, backup, and restore policies.
+- Encryption-at-rest, formal retention/erasure, backup, and disaster recovery policies.
 - Production GitHub, Binance, OpenAI, or other external adapters.
-- Approved mutation workflow, separation of duties, and signed approvals.
 - Production deployment, secrets management, monitoring, alerting, and incident response.
 - Formal independent security assessment and compliance certification.
 
 ## Important interpretation
 
-The default policy remains intentionally restrictive: only `github.repository.read` and `github.issues.list` are allowlisted by default. These are policy examples; this repository does not provide production GitHub adapters. An action being allowed by policy does not prove that a connector exists or that an external operation was completed.
+Every policy-allowed request now requires a valid Ed25519 approval from a trusted registry identity. The default runtime has an empty identity registry and therefore fails closed until a deployment explicitly provisions trusted public keys and action scopes. The request's `actor` string is not authenticated and is never forwarded as the executor identity.
 
-The local file ledger is append-only through its API, writes one canonical JSON record per line, synchronizes each append, verifies the full SHA-256 chain, and serializes cooperating local writers using an exclusive lock file. It survives process restarts. It is **not** immutable against an actor with filesystem write access: an attacker able to rewrite the file can rebuild the chain. The parent directory must be trusted and permission-restricted. The lock does not coordinate hosts or network filesystems, and a stale lock is not automatically removed.
+The private signing key is held by the external signer. The repository contains an offline signing helper for tests/integration, not a production key-management service. Identity enrollment is currently static configuration; suspension/revocation is in-process and is not distributed or durable across restarts unless the deployment reloads trusted configuration.
 
-If an executor completes but the outcome record cannot be persisted, the runtime reports `status: evidence_failure` and `execution: completed_unrecorded`; callers must treat this as an execution that may have completed without a durable outcome record and reconcile it before retrying.
+The local file ledger serializes cooperating local writers and persists one-time approval consumption across process restarts. It is not WORM storage and cannot resist an actor with filesystem write access. Its lock does not coordinate hosts or network filesystems. A consumed approval remains consumed if a later decision/outcome write fails; operators must reconcile and request a new approval rather than replaying the same envelope.
 
-Production readiness remains **not established**. The local ledger is a development/reference storage adapter, not a production audit service.
+The default policy remains intentionally restrictive: only `github.repository.read` and `github.issues.list` are allowlisted by default. These are policy examples; the repository does not provide production GitHub adapters. A policy allow does not prove a connector exists or that an external operation was completed.
+
+Production readiness remains **not established**. These are reference implementation components, not a production identity provider, key custody system, distributed authorization service, or immutable audit service.
 
 ## Verification state
 
-GitHub Actions run [48221004612](https://github.com/Ramyromel/luxionex/actions/runs/48221004612) completed successfully against feature head `3572e26103b74a80a86eff2c4627397c1a87649c`: 21 tests passed, TypeScript type-check passed, Next.js production build passed, the vulnerable `tar` dependency assertion passed, and `npm audit --audit-level=low` reported zero vulnerabilities. This verifies the current feature head at the time of the run; later source changes require a fresh CI run. Passing CI does not establish production readiness.
+GitHub Actions run [48223528416](https://github.com/Ramyromel/luxionex/actions/runs/48223528416) completed successfully against source head `b5348bc57bb324b28ab32efe6cbb78207d933ba3`: 34 tests passed, TypeScript type-check passed, Next.js production build passed, the vulnerable `tar` dependency absence check passed, and `npm audit --audit-level=low` reported zero vulnerabilities. External Vercel preview checks failed due the connected account build-rate limit; Snyk returned an error. These external checks are not represented as passed. The successful CI run tested the current PR head. Passing CI establishes repository behavior only, not production readiness.
