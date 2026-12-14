@@ -26,6 +26,7 @@ function fingerprint(publicKey) {
 
 export class TrustedIdentityRegistry {
   #identities = new Map();
+  #fingerprints = new Set();
 
   constructor({ identities = [] } = {}) {
     for (const identity of identities) {
@@ -44,6 +45,10 @@ export class TrustedIdentityRegistry {
         throw new TypeError("Configured identity key fingerprint does not match public key");
       }
       if (this.#identities.has(identity.identityId)) throw new TypeError("Duplicate identityId");
+      if (this.#fingerprints.has(keyFingerprint)) {
+        throw new TypeError("A public key fingerprint cannot be assigned to multiple identities");
+      }
+      this.#fingerprints.add(keyFingerprint);
       this.#identities.set(identity.identityId, Object.freeze({
         identityId: identity.identityId,
         publicKey: identity.publicKey?.type === "public" ? identity.publicKey : createPublicKey(identity.publicKey),
