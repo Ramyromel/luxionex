@@ -1,14 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { AgentRuntime } from "../../src/governance/agent-runtime.mjs";
 import { EvidenceLedger } from "../../src/governance/evidence-ledger.mjs";
 import { PolicyEngine } from "../../src/governance/policy-engine.mjs";
+import { TrustedIdentityRegistry } from "../../src/governance/identity-approval.mjs";
 import { CONTROL_CATALOG } from "../../src/governance/control-catalog.mjs";
 import { readFile } from "node:fs/promises";
 import {
   createTestIdentityRegistry, createTestRuntime, signedRequest, TEST_IDENTITY_ID
 } from "./helpers/identity-fixture.mjs";
+
+test("a public key cannot be registered under multiple identity IDs", () => {
+  const { publicKey } = generateKeyPairSync("ed25519");
+  assert.throws(() => new TrustedIdentityRegistry({
+    identities: [
+      { identityId: "read-only-operator", publicKey, status: "active", allowedActions: ["github.issues.list"] },
+      { identityId: "privileged-operator", publicKey, status: "active", allowedActions: ["github.repository.delete"] }
+    ]
+  }), /public key fingerprint cannot be assigned to multiple identities/);
+});
 
 const readRequest = (overrides = {}) => signedRequest({
   requestId: "req-test-001",
