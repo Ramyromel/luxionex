@@ -70,8 +70,10 @@ describe("Neon governance evidence adapter", () => {
         policyVersion: "policy-1",
       },
       actorId: "actor-1",
+      identityKeyId: "actor-key-1",
       identityNonce: "identity-nonce-000001",
       approvalId: "approval-0000000001",
+      approverKeyId: "approver-key-1",
       payloadDigest: "a".repeat(64),
     });
 
@@ -79,7 +81,7 @@ describe("Neon governance evidence adapter", () => {
     const call = query.mock.calls.find(([statement]) =>
       statement.includes("prepare_governed_execution")
     );
-    expect(call?.[1]).toHaveLength(12);
+    expect(call?.[1]).toHaveLength(14);
   });
 
   it("fails closed when the evidence head is missing", async () => {
