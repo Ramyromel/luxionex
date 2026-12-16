@@ -20,7 +20,24 @@ export class ConnectorManager {
     return connectorRegistry.list();
   }
 
-  async execute(connectorName: string, action: string, payload?: unknown): Promise<unknown> {
+  async execute(
+    connectorName: string,
+    action: string,
+    payload?: unknown,
+    expectedConnector?: Connector
+  ): Promise<unknown> {
+    const connector = this.get(connectorName);
+    if (!connector) {
+      log.error("Connector not found", { connector: connectorName });
+      return { ok: false, error: "Connector not found." };
+    }
+
+    // A preflighted runtime plan must execute the exact connector instance it reviewed.
+    if (expectedConnector && connector !== expectedConnector) {
+      log.warn("Connector changed after preflight", { connector: connectorName, action });
+      return { ok: false, error: "Connector changed after preflight." };
+    }
+
     const policy = await decisionEngine.evaluate({
       connector: connectorName,
       action,
@@ -38,12 +55,6 @@ export class ConnectorManager {
         error: "Operation denied by execution policy.",
         reason: policy.reason ?? "POLICY_DENIED",
       };
-    }
-
-    const connector = this.get(connectorName);
-    if (!connector) {
-      log.error("Connector not found", { connector: connectorName });
-      return { ok: false, error: "Connector not found." };
     }
 
     // Never log connector payloads: they may contain prompts or sensitive data.
