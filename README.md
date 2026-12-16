@@ -64,7 +64,7 @@ npm run build
 npm audit --audit-level=low
 ```
 
-The GitHub Actions workflow runs these checks on the protected development path and pull requests to `main`. Check the run for the exact commit before treating it as verified.
+The GitHub Actions workflow runs these checks on the configured development branch and pull requests to `main`. Check the run for the exact commit before treating it as verified.
 
 ## Current release blockers
 
