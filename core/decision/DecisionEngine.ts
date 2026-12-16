@@ -13,18 +13,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function validIssuePayload(payload: unknown): boolean {
-  if (!isRecord(payload)) return false;
-
-  return (
-    typeof payload.title === "string" &&
-    payload.title.trim().length > 0 &&
-    payload.title.trim().length <= 256 &&
-    (payload.body === undefined ||
-      (typeof payload.body === "string" && payload.body.length <= 10000))
-  );
-}
-
 export class DecisionEngine {
   async evaluate(ctx: DecisionContext): Promise<DecisionResult> {
     if (
@@ -46,11 +34,6 @@ export class DecisionEngine {
         return ctx.payload === undefined || ctx.payload === null
           ? { allow: true }
           : { allow: false, reason: "This operation does not accept a payload" };
-
-      case "github.createIssue":
-        return validIssuePayload(ctx.payload)
-          ? { allow: true }
-          : { allow: false, reason: "Invalid GitHub issue payload" };
 
       case "openai.chat": {
         if (!isRecord(ctx.payload)) {
