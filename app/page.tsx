@@ -71,9 +71,9 @@ export default function Home() {
           <p className="eyebrow"><span className="signal" aria-hidden="true" /> AN EVIDENCE-FIRST GOVERNANCE ARCHITECTURE <span className="eyebrow-index">/ 001</span></p>
           <h1 id="hero-title">Beyond the<br />known<span className="title-stop">.</span><br /><em>Into the ordered.</em></h1>
           <p className="hero-description">
-            The universe is complex. Systems should not be. LUXIONEX brings
-            architecture, policy, security, and evidence into one traceable
-            governance framework.
+            The universe is complex. Systems should not be. LUXIONEX is designed to connect
+            architecture, policy, security, and evidence through one coherent
+            governance model.
           </p>
           <div className="hero-actions">
             <a className="button button-primary" href="#library">Enter the knowledge core <span aria-hidden="true">↗</span></a>
@@ -103,7 +103,7 @@ export default function Home() {
       <section aria-label="LUXIONEX framework overview" className="signal-strip">
         <div><span className="strip-number">08</span><span className="strip-label">Governance layers</span></div>
         <div><span className="strip-number">05</span><span className="strip-label">Foundational documents</span></div>
-        <div><span className="strip-number">01</span><span className="strip-label">Traceable framework</span></div>
+        <div><span className="strip-number">01</span><span className="strip-label">Evidence-first model</span></div>
         <p><span className="signal signal-small" /> BUILT AROUND EVIDENCE</p>
       </section>
 
