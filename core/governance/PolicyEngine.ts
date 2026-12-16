@@ -35,6 +35,22 @@ function validatePayload(operation: string, payload: unknown): string | undefine
         ? undefined
         : "PAYLOAD_NOT_ALLOWED";
 
+    case "github.createIssue": {
+      if (!isRecord(payload)) return "INVALID_PAYLOAD";
+      const keys = Object.keys(payload);
+      if (
+        keys.some((key) => key !== "title" && key !== "body") ||
+        typeof payload.title !== "string" ||
+        payload.title.trim().length === 0 ||
+        payload.title.length > 200 ||
+        (payload.body !== undefined &&
+          (typeof payload.body !== "string" || payload.body.length > 10000))
+      ) {
+        return "INVALID_PAYLOAD";
+      }
+      return undefined;
+    }
+
     case "openai.chat": {
       if (!isRecord(payload)) return "INVALID_PAYLOAD";
       const { message, model } = payload;
@@ -64,7 +80,7 @@ function validatePayload(operation: string, payload: unknown): string | undefine
 }
 
 export class PolicyEngine {
-  evaluate(input: PolicyInput): PolicyDecision {
+  private evaluateRegisteredAction(input: PolicyInput): PolicyDecision {
     if (
       !input ||
       typeof input.connector !== "string" ||
@@ -79,18 +95,6 @@ export class PolicyEngine {
 
     const action = getActionDefinition(input.connector, input.action);
     if (!action) return { allow: false, reason: "ACTION_NOT_REGISTERED" };
-    // Mutating capabilities are rejected by the immutable execution gate even
-    // while their registry record is disabled. This keeps the reason explicit.
-    // Identity, approval, and durable-evidence gates are mandatory for mutations.
-    // The immutable release switch remains false, so no mutating action can pass.
-    const mutationGate = evaluateMutationGate(action, {
-      verifiedIdentity: false,
-      validApproval: false,
-      durableEvidenceAvailable: false,
-    });
-    if (!mutationGate.allowed) {
-      return { allow: false, action, reason: mutationGate.reason };
-    }
     if (!action.enabled) return { allow: false, action, reason: "ACTION_DISABLED" };
 
     const invalidPayload = validatePayload(action.id, input.payload);
@@ -100,6 +104,28 @@ export class PolicyEngine {
 
     return { allow: true, action, reason: "READ_ONLY_ACTION_ALLOWED" };
   }
-}
+
+  /**
+   * Performs registry, enablement, and payload checks for the governance
+   * coordinator without opening the mutation release gate.
+   */
+  evaluateForGovernance(input: PolicyInput): PolicyDecision {
+    return this.evaluateRegisteredAction(input);
+  }
+
+  evaluate(input: PolicyInput): PolicyDecision {
+    const base = this.evaluateRegisteredAction(input);
+    if (!base.allow) return base;
+
+    const mutationGate = evaluateMutationGate(base.action, {
+      verifiedIdentity: false,
+      validApproval: false,
+      durableEvidenceAvailable: false,
+    });
+    if (!mutationGate.allowed) {
+      return { allow: false, action: base.action, reason: mutationGate.reason };
+    }
+    return base;
+  }}
 
 export const policyEngine = new PolicyEngine();
