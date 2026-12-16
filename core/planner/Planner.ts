@@ -79,7 +79,7 @@ export class Planner {
         type: "binance.ticker",
         connector: "binance",
         action: "ticker",
-        payload: context,
+        payload: { symbol: context?.symbol },
       }];
     }
 
