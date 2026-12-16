@@ -1,3 +1,4 @@
+import "server-only";
 import "@/core/connectors/github";
 import "@/core/connectors/openai";
 import "@/core/connectors/binance";
