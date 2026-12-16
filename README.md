@@ -1,337 +1,92 @@
-LUXIONEX
+# LUXIONEX
 
-<p align="center">Sovereign Intelligence Platform
+**Proprietary software project**  
+**Author / project owner:** Ibrahim Ghonem  
+**Status:** Active engineering — production release not yet approved.
 
-Engineering the Next Generation of Autonomous AI Systems
+LUXIONEX is a Next.js / TypeScript governance portal with experimental agent, routing, connector, and policy modules. The repository contains both implemented application code and incomplete or experimental components. A module's presence is not proof that its capability is production-ready.
 
-A secure, deterministic, modular platform for autonomous agents, orchestration, decision engines, and AI governance.
+## Verified application scope
 
----
+The current application includes:
 
-<p align="center">Production Architecture • AI Agents • Secure Connectors • Policy Engine • Autonomous Workflows
+- A server-rendered governance portal.
+- A machine-to-machine Agent API protected by a server-side bearer token.
+- Bounded JSON request parsing, explicit route allowlisting, and read-only GitHub access through the Agent API.
+- An authenticated Trace API with a small process-local buffer.
+- Server-only OpenAI and GitHub integration modules.
+- A Binance placeholder that explicitly reports that it is not implemented.
+- CI checks for dependency installation, TypeScript, tests, production build, and npm dependency audit.
 
-</p>---
+## Security and execution boundaries
 
-The Vision
+- `POST /api/agent` requires `LUXIONEX_API_TOKEN` (at least 32 characters), JSON content, and a request body no larger than 16 KiB.
+- The Agent API currently permits only the `github.repo` read operation.
+- GitHub mutations are deliberately disabled until trusted actor identity, signed approvals, replay protection, and durable evidence are integrated and verified end to end.
+- `/api/trace` requires the same bearer token. Its body is limited to 4 KiB and its process-local buffer is capped at 100 entries. It is not a durable audit ledger.
+- The primary Vercel project has an active firewall rule limiting `/api/` traffic to 20 requests per minute per client IP.
+- API responses are marked non-cacheable. Application security headers are configured in `next.config.ts`.
+- The bearer token is a machine-to-machine credential, not a user identity system. Never expose it in browser code, URLs, or client storage.
 
-Artificial Intelligence is evolving beyond isolated models.
+See [SECURITY.md](SECURITY.md) for the operational security controls and [docs/engineering/PRODUCTION-READINESS-REVIEW-2026-12-16.md](docs/engineering/PRODUCTION-READINESS-REVIEW-2026-12-16.md) for the source-based release review.
 
-LUXIONEX is designed as a complete operating platform where intelligent agents can reason, collaborate, execute, and evolve under deterministic governance and security constraints.
+## Environment configuration
 
-The platform combines modern software engineering with AI-native architecture to create systems that are reliable, auditable, scalable, and production-ready.
+Copy `.env.example` to `.env.local` for local development and fill only the values needed by the feature being tested.
 
----
+| Variable | Purpose |
+|---|---|
+| `LUXIONEX_API_TOKEN` | Required by Agent and Trace API routes; use a high-entropy secret of at least 32 characters. |
+| `GITHUB_TOKEN` | Fine-grained GitHub token for server-side repository reads. |
+| `GITHUB_OWNER` | GitHub owner or organization containing the target repository. |
+| `GITHUB_REPO` | Target GitHub repository name. |
+| `OPENAI_API_KEY` | Optional; required only for the internal OpenAI connector. |
+| `BINANCE_API_KEY`, `BINANCE_SECRET_KEY` | Not currently used; Binance remains a disabled placeholder. |
 
-Core Principles
+Do not commit real environment files or secrets. Configure production values through the deployment platform's encrypted environment-variable settings. Rotate any credential that has been exposed.
 
-- Deterministic Execution
-- Security by Design
-- AI Governance
-- Modular Architecture
-- Autonomous Agents
-- Transparent Routing
-- Extensible Connectors
-- Production Reliability
-- Human Oversight
+## Development
 
----
+Requirements: Node.js 22.x and npm.
 
-Platform Architecture
-
-                        Applications
-                              │
-                              ▼
-                    ┌──────────────────┐
-                    │      Router      │
-                    └──────────────────┘
-                              │
-                              ▼
-                    ┌──────────────────┐
-                    │ Decision Engine  │
-                    └──────────────────┘
-                              │
-                              ▼
-                    ┌──────────────────┐
-                    │  Policy Engine   │
-                    └──────────────────┘
-                              │
-                              ▼
-                    ┌──────────────────┐
-                    │  Agent Manager   │
-                    └──────────────────┘
-                              │
-                ┌─────────────┼─────────────┐
-                ▼             ▼             ▼
-          Agent A        Agent B      Agent C
-                │             │             │
-                └─────────────┼─────────────┘
-                              ▼
-                  Connector Registry
-                              │
-        ┌──────────┬──────────┬──────────┐
-        ▼          ▼          ▼          ▼
-     GitHub     OpenAI    Vercel    Blockchain
-
----
-
-Architecture Layers
-
-- Router
-- Decision Engine
-- Policy Engine
-- Security Layer
-- Agent Runtime
-- Connector Registry
-- Workflow Engine
-- Event System
-- Logging
-- Observability
-
----
-
-Features
-
-AI Runtime
-
-- Autonomous Agents
-- Task Execution
-- Capability Discovery
-- Agent Registry
-- Dynamic Dispatch
-
-Security
-
-- Policy Enforcement
-- Safety Gates
-- Connector Isolation
-- Permission Validation
-- Secure Execution
-
-Platform
-
-- Modular Components
-- Type-safe APIs
-- Dependency Injection
-- Event-driven Design
-- Production Logging
-
-Developer Experience
-
-- TypeScript
-- Next.js
-- ESLint
-- Modern Tooling
-- Clean Architecture
-
----
-
-Repository Structure
-
-app/
-core/
-docs/
-public/
-
-core/
-├── agents/
-├── connectors/
-├── decision/
-├── manager/
-├── registry/
-├── router/
-├── interfaces/
-├── security/
-├── workflow/
-└── events/
-
----
-
-Design Philosophy
-
-Every component should satisfy four requirements:
-
-- Predictable
-- Testable
-- Replaceable
-- Secure
-
-No hidden behavior.
-
-No implicit execution.
-
-Everything is observable.
-
-Everything is deterministic.
-
----
-
-Example Flow
-
-Request
-
-↓
-
-Router
-
-↓
-
-Decision Engine
-
-↓
-
-Policy Validation
-
-↓
-
-Agent Selection
-
-↓
-
-Connector Execution
-
-↓
-
-Result
-
-↓
-
-Audit Log
-
----
-
-Technology
-
-- TypeScript
-- Next.js
-- React
-- Node.js
-
-Designed for cloud-native deployment and future distributed execution.
-
----
-
-Roadmap
-
-Phase I
-
-- Core Architecture
-- Router
-- Registry
-- Agent Runtime
-
-Phase II
-
-- Workflow Engine
-- Plugin SDK
-- Connector SDK
-- Policy Engine
-
-Phase III
-
-- Multi-Agent Collaboration
-- Knowledge Graph
-- AI Memory
-- Distributed Execution
-
-Phase IV
-
-- Autonomous Organizations
-- AI Governance
-- Self-Optimizing Systems
-- Enterprise Deployment
-
----
-
-Engineering Standards
-
-Every module follows:
-
-- SOLID
-- Clean Architecture
-- Dependency Inversion
-- Security First
-- Explicit Interfaces
-- Immutable Contracts
-
----
-
-Development
-
-Install
-
-npm install
-
-Run
-
+```sh
+npm ci
+cp .env.example .env.local
 npm run dev
+```
 
-Type Check
+Verification commands:
 
-npx tsc --noEmit
-
-Build
-
+```sh
+npm run typecheck
+npm test
 npm run build
+npm audit --audit-level=low
+```
 
----
+The GitHub Actions workflow runs these checks on the protected development path and pull requests to `main`. Check the run for the exact commit before treating it as verified.
 
-Security
+## Current release blockers
 
-Security is a first-class architectural concern.
+The application must not be described as production-ready until all of the following are complete:
 
-Please review:
+1. A successful CI run on the final release commit.
+2. Production environment variables are configured and validated without exposing their values.
+3. A successful Vercel production deployment and a live HTTP smoke test.
+4. A decision on branch protection and required status checks.
+5. A current dependency security scan beyond npm audit, including resolution of Snyk findings.
+6. End-to-end integration of trusted identity, signed approvals, replay prevention, and durable evidence before enabling external mutations.
+7. Independent security review and operational backup, monitoring, and incident-response procedures.
 
-SECURITY.md
+The connected Vercel project currently has no environment variables configured, and recent deployment attempts have been blocked by the account's deployment-rate limit. This is an external release blocker, not evidence of a successful production deployment.
 
----
+## Intellectual property
 
-Documentation
+LUXIONEX is proprietary. Original project materials are reserved by their applicable rights holders. No general permission to reuse, modify, or redistribute those materials is granted. Third-party components remain governed by their own licenses.
 
-Documentation will expand with:
+See [LICENSE](LICENSE).
 
-- Architecture Guide
-- SDK Guide
-- Connector Guide
-- Agent Guide
-- API Reference
-- Governance Model
+## Author
 
----
-
-Current Status
-
-Platform Stage
-
-Foundation
-
-Development Status
-
-Active
-
-Architecture
-
-Stable
-
-API
-
-Evolving
-
----
-
-Long-Term Mission
-
-Create an open platform where autonomous intelligence operates safely, transparently, and at production scale.
-
----
-
-Author
-
-Ibrahim Ghonem
-
+Ibrahim Ghonem  
 Founder — LUXIONEX
-
----
-
-<p align="center">Engineering Autonomous Intelligence
-
-</p>
