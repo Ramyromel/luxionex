@@ -237,6 +237,7 @@ REVOKE ALL ON FUNCTION prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,
 REVOKE ALL ON governance_actors, governance_approvals, governance_identity_nonces,
   governance_evidence, governance_evidence_head FROM PUBLIC;
 
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO luxionex_app;
 GRANT SELECT ON governance_actors, governance_approvals,
   governance_evidence, governance_evidence_head TO luxionex_app;
