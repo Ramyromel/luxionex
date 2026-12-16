@@ -70,12 +70,15 @@ export class IdentityVerifier {
         issuedAt: proof.issuedAt,
         nonce: proof.nonce,
       });
-      valid = verifySignature(
-        null,
-        Buffer.from(signed, "utf8"),
-        publicKey,
-        Buffer.from(proof.signature, "base64")
-      );
+      const signature = Buffer.from(proof.signature, "base64");
+      valid = signature.length === 64 &&
+        signature.toString("base64") === proof.signature &&
+        verifySignature(
+          null,
+          Buffer.from(signed, "utf8"),
+          publicKey,
+          signature
+        );
     } catch {
       valid = false;
     }
