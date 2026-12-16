@@ -17,13 +17,15 @@ describe("connector execution policy", () => {
     await expect(decisionEngine.evaluate({
       connector: "github",
       action: "createIssue",
-      payload: { title: "valid", body: "description" },
-    })).resolves.toEqual({ allow: true });
+      payload: { title: ["not", "a", "string"] },
+    })).resolves.toMatchObject({ allow: false });
+  });
 
+  it("denies GitHub mutations until signed approvals are wired into execution", async () => {
     await expect(decisionEngine.evaluate({
       connector: "github",
       action: "createIssue",
-      payload: { title: ["not", "a", "string"] },
+      payload: { title: "valid", body: "description" },
     })).resolves.toMatchObject({ allow: false });
   });
 
