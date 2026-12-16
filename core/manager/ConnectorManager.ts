@@ -68,6 +68,15 @@ export class ConnectorManager {
       return { ok: false, error: "Mutating execution is disabled.", reason: "MUTATING_EXECUTION_DISABLED" };
     }
 
+    if (this.get(connectorName) !== connector) {
+      try {
+        await coordinator.recordOutcome(prepared, "failed", undefined, "CONNECTOR_INSTANCE_CHANGED");
+      } catch {
+        log.error("Could not record connector replacement after authorization", { connector: connectorName, action: actionName });
+      }
+      return { ok: false, error: "Connector changed after authorization.", reason: "CONNECTOR_INSTANCE_CHANGED" };
+    }
+
     let result: unknown;
     try {
       result = await connector.execute(actionName, payload);
@@ -82,7 +91,8 @@ export class ConnectorManager {
     }
 
     const failed = result === null || result === undefined ||
-      (typeof result === "object" && !Array.isArray(result) &&
+      (typeof result !== "object") ||
+      (!Array.isArray(result) &&
         ((result as Record<string, unknown>).ok === false ||
          (result as Record<string, unknown>).success === false));
 
@@ -137,6 +147,13 @@ export class ConnectorManager {
         error: "Operation denied by execution policy.",
         reason: policy.reason ?? "POLICY_DENIED",
       };
+    }
+
+    // Recheck after the asynchronous policy evaluation to close the registry
+    // replacement race between preflight and invocation.
+    if (this.get(connectorName) !== connector) {
+      log.warn("Connector changed during policy evaluation", { connector: connectorName, action });
+      return { ok: false, error: "Connector changed after preflight." };
     }
 
     // Never log connector payloads: they may contain prompts or sensitive data.
