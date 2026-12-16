@@ -7,6 +7,7 @@ import { getActionDefinition } from "@/core/governance/ActionRegistry";
 import type { ExecutionAuthorization, GovernanceRequest } from "@/core/governance/GovernanceTypes";
 import type { GovernanceCoordinator, PreparedExecution } from "@/core/governance/GovernanceCoordinator";
 import { canonicalJson } from "@/core/governance/Canonical";
+import { MUTATION_EXECUTION_ENABLED } from "@/core/governance/MutationGate";
 
 const log = logger.child("ConnectorManager");
 
@@ -59,6 +60,12 @@ export class ConnectorManager {
       const reason = error instanceof Error ? error.message : "GOVERNANCE_DENIED";
       log.warn("Governed connector operation denied", { connector: connectorName, action: actionName, reason });
       return { ok: false, error: "Governance authorization denied.", reason };
+    }
+
+    // Defense in depth: even an incorrectly injected coordinator cannot bypass
+    // the release-level mutation kill switch.
+    if (!MUTATION_EXECUTION_ENABLED) {
+      return { ok: false, error: "Mutating execution is disabled.", reason: "MUTATING_EXECUTION_DISABLED" };
     }
 
     let result: unknown;
