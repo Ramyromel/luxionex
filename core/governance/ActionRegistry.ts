@@ -80,7 +80,7 @@ const definitions = [
     requiresIdentity: true,
     requiresApproval: true,
     requiresDurableEvidence: true,
-    controlIds: ["LUX-CTRL-MUT-001", "LUX-CTRL-IDN-001", "LUX-CTRL-APR-001", "LUX-CTRL-EVD-001"],
+    controlIds: ["LUX-CTRL-MUT-001", "LUX-CTRL-IDN-001", "LUX-CTRL-APR-001", "LUX-CTRL-EVD-001", "LUX-CTRL-EXE-001"],
   },
   {
     id: "binance.ticker",
