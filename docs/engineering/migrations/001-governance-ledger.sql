@@ -84,7 +84,7 @@ CREATE OR REPLACE FUNCTION append_governance_evidence(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
-AS $
+AS $function$
 DECLARE
   v_head governance_evidence_head%ROWTYPE;
   v_seq BIGINT;
@@ -112,7 +112,7 @@ BEGIN
 
   RETURN p_evidence_id;
 END;
-$$;
+$function$;
 
 DROP FUNCTION IF EXISTS prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB);
 
@@ -135,7 +135,7 @@ CREATE OR REPLACE FUNCTION prepare_governed_execution(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
-AS $
+AS $function$
 DECLARE
   v_approval governance_approvals%ROWTYPE;
   v_actor governance_actors%ROWTYPE;
@@ -217,19 +217,19 @@ BEGIN
 
   RETURN p_evidence_id;
 END;
-$$;
+$function$;
 
 -- Functions are not executable by PUBLIC. Grant execution only to the
 -- dedicated application role after provisioning it and assigning the Vercel
 -- database login to that role. Actor enrollment/revocation and approval
 -- creation must use a separate privileged path.
-DO $
+DO $block$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'luxionex_app') THEN
     CREATE ROLE luxionex_app NOLOGIN;
   END IF;
 END;
-$;
+$block$;
 
 REVOKE ALL ON FUNCTION append_governance_evidence(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,CHAR,CHAR,JSONB) FROM PUBLIC;
 REVOKE ALL ON FUNCTION prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB) FROM PUBLIC;
