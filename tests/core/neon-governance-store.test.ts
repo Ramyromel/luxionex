@@ -17,6 +17,7 @@ describe("Neon governance evidence adapter", () => {
     const event = { type: "execution.intent", requestId: "r-1", actorId: "a-1" };
     const hash = entryHash(zero, event);
     const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      void _params;
       if (statement.includes("SELECT last_hash")) return [{ last_hash: hash }];
       return [{ previous_hash: zero, entry_hash: hash, event }];
     });
@@ -35,6 +36,7 @@ describe("Neon governance evidence adapter", () => {
     const hash = entryHash(zero, original);
     const tampered = { ...original, requestId: "r-attacker" };
     const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      void _params;
       if (statement.includes("SELECT last_hash")) return [{ last_hash: hash }];
       return [{ previous_hash: zero, entry_hash: hash, event: tampered }];
     });
@@ -50,6 +52,7 @@ describe("Neon governance evidence adapter", () => {
   it("calls the atomic intent function with all twelve bound parameters", async () => {
     const zero = "0".repeat(64);
     const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      void _params;
       if (statement.includes("SELECT last_hash")) return [{ last_hash: zero }];
       return [{ evidence_id: "00000000-0000-4000-8000-000000000001" }];
     });
