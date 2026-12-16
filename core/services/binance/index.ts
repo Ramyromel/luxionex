@@ -4,8 +4,7 @@ export class BinanceService implements Service {
   name = "binance";
 
   async execute(action: string, payload?: unknown) {
-    console.log("[BinanceService]", action, payload);
-
+    // This service is currently a stub. Never log caller-controlled payloads.
     return {
       success: true,
       service: this.name,
