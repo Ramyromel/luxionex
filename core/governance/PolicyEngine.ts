@@ -69,8 +69,10 @@ export class PolicyEngine {
       !input ||
       typeof input.connector !== "string" ||
       typeof input.action !== "string" ||
-      !/^[a-z][a-z0-9_-]{0,63}$/.test(input.connector) ||
-      !/^[a-z][a-z0-9_-]{0,63}$/.test(input.action)
+      input.connector.length === 0 ||
+      input.connector.length > 64 ||
+      input.action.length === 0 ||
+      input.action.length > 64
     ) {
       return { allow: false, reason: "INVALID_ACTION_CONTEXT" };
     }
