@@ -111,7 +111,7 @@ export default function Home() {
         <div className="section-kicker"><span>01</span> SYSTEM ARCHITECTURE</div>
         <div className="section-heading">
           <h2 id="architecture-title">Complexity, <em>made coherent.</em></h2>
-          <p>One connected path from authority to action. Every layer has a defined role; every expectation can be examined.</p>
+          <p>A defined path from authority to action. Each layer has a distinct role, with implementation and verification maturity disclosed separately.</p>
         </div>
         <div className="architecture-grid">
           <article className="architecture-card">
