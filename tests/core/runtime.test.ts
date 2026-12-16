@@ -87,6 +87,34 @@ describe("Runtime", () => {
     }
   });
 
+  it("preflights every step before executing any step", async () => {
+    const execute = vi.fn(async () => ({ ok: true }));
+    const guardedConnector: Connector = { name: "github", execute };
+    connectorRegistry.register(guardedConnector);
+
+    const { planner } = await import("@/core/planner");
+    const originalPlan = planner.plan.bind(planner);
+    planner.plan = () => ({
+      id: "test-preflight",
+      goal: "mixed operation plan",
+      steps: [
+        { id: "allowed-first", type: "github.issues", connector: "github", action: "issues" },
+        { id: "denied-second", type: "untrusted.run", connector: "untrusted", action: "run" },
+      ],
+      createdAt: Date.now(),
+    });
+
+    try {
+      const result = await new Runtime().run({ goal: "mixed operation plan" });
+      expect(result.success).toBe(false);
+      expect(result.blockedBy).toBeTruthy();
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      planner.plan = originalPlan;
+      connectorRegistry.register(mockConnector);
+    }
+  });
+
   it("does not report success when a connector returns a structured failure", async () => {
     const failingConnector: Connector = {
       name: "github",
