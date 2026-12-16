@@ -83,6 +83,23 @@ describe("createAgentHandler", () => {
     });
   });
 
+  it("does not treat an unverified executor response as success", async () => {
+    const handler = createAgentHandler({
+      decide: () => ({ allowed: true }),
+      execute: () => ({ success: true }),
+    });
+    const response = await handler(new Request("https://example.test", {
+      method: "POST",
+      headers: authHeaders,
+      body: "{}",
+    }));
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: "EXECUTION_NOT_CONFIRMED",
+    });
+  });
+
   it("does not expose executor exception details", async () => {
     const handler = createAgentHandler({
       decide: () => ({ allowed: true }),
