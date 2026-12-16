@@ -5,7 +5,7 @@ import { decisionEngine } from "@/core/decision/DecisionEngine";
 import { logger } from "@/core/logger";
 import { getActionDefinition } from "@/core/governance/ActionRegistry";
 import type { ExecutionAuthorization, GovernanceRequest } from "@/core/governance/GovernanceTypes";
-import type { GovernanceCoordinator } from "@/core/governance/GovernanceCoordinator";
+import type { GovernanceCoordinator, PreparedExecution } from "@/core/governance/GovernanceCoordinator";
 import { canonicalJson } from "@/core/governance/Canonical";
 
 const log = logger.child("ConnectorManager");
@@ -51,7 +51,7 @@ export class ConnectorManager {
       return { ok: false, error: "Connector changed after preflight.", reason: "CONNECTOR_INSTANCE_CHANGED" };
     }
 
-    let prepared;
+    let prepared: PreparedExecution;
     try {
       prepared = await this.governanceCoordinator.prepare(definition, request, authorization);
     } catch (error) {
