@@ -7,6 +7,7 @@ import { getActionDefinition } from "@/core/governance/ActionRegistry";
 import type { ExecutionAuthorization, GovernanceRequest } from "@/core/governance/GovernanceTypes";
 import type { GovernanceCoordinator, PreparedExecution } from "@/core/governance/GovernanceCoordinator";
 import { canonicalJson } from "@/core/governance/Canonical";
+import { getGovernanceCoordinator } from "@/core/governance/NeonClient";
 
 const log = logger.child("ConnectorManager");
 
@@ -38,8 +39,12 @@ export class ConnectorManager {
     if (!definition || definition.executionMode !== "mutating" || !definition.enabled) {
       return { ok: false, error: "Mutating action is not enabled in the registry." };
     }
-    if (!this.governanceCoordinator) {
-      return { ok: false, error: "Governance coordinator is not configured.", reason: "GOVERNANCE_NOT_CONFIGURED" };
+    let coordinator: GovernanceCoordinator;
+    try {
+      coordinator = this.governanceCoordinator ?? getGovernanceCoordinator();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "GOVERNANCE_STORAGE_UNAVAILABLE";
+      return { ok: false, error: "Governance storage is unavailable.", reason };
     }
     if (request.actionId !== definition.id || canonicalJson(request.payload) !== canonicalJson(payload)) {
       return { ok: false, error: "Governance request does not match connector payload.", reason: "GOVERNANCE_REQUEST_MISMATCH" };
@@ -53,7 +58,7 @@ export class ConnectorManager {
 
     let prepared: PreparedExecution;
     try {
-      prepared = await this.governanceCoordinator.prepare(definition, request, authorization);
+      prepared = await coordinator.prepare(definition, request, authorization);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "GOVERNANCE_DENIED";
       log.warn("Governed connector operation denied", { connector: connectorName, action: actionName, reason });
@@ -66,7 +71,7 @@ export class ConnectorManager {
     } catch (error) {
       const errorCode = error instanceof Error ? error.name : "UnknownError";
       try {
-        await this.governanceCoordinator.recordOutcome(prepared, "indeterminate", undefined, errorCode);
+        await coordinator.recordOutcome(prepared, "indeterminate", undefined, errorCode);
       } catch {
         log.error("Execution outcome evidence unavailable after connector error", { connector: connectorName, action: actionName });
       }
@@ -79,7 +84,7 @@ export class ConnectorManager {
          (result as Record<string, unknown>).success === false));
 
     try {
-      await this.governanceCoordinator.recordOutcome(
+      await coordinator.recordOutcome(
         prepared,
         failed ? "failed" : "succeeded",
         result,
