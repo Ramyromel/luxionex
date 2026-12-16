@@ -61,8 +61,18 @@ export function createAgentHandler(dependencies: Dependencies) {
           { status: 501, headers: { "Cache-Control": "no-store" } },
         );
       }
+
+      if (
+        !result ||
+        typeof result !== "object" ||
+        !("executed" in result) ||
+        (result as { executed?: unknown }).executed !== true
+      ) {
+        return jsonError(502, "EXECUTION_NOT_CONFIRMED");
+      }
+
       return Response.json(
-        { ok: true, decision, result },
+        { ok: true, executed: true, decision, result },
         { headers: { "Cache-Control": "no-store" } },
       );
     } catch {
