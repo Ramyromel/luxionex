@@ -33,9 +33,6 @@ export class GovernanceCoordinator {
     if (action.executionMode !== "mutating" || !action.enabled) {
       throw new Error("ACTION_NOT_MUTATING_AND_ENABLED");
     }
-    if (!MUTATION_EXECUTION_ENABLED) {
-      throw new Error("MUTATING_EXECUTION_DISABLED");
-    }
     if (
       action.id !== request.actionId ||
       !request.requestId ||
@@ -56,6 +53,12 @@ export class GovernanceCoordinator {
       request,
       payloadDigest
     );
+
+    // Keep the hard release switch after verification but before any durable
+    // consumption. A disabled release must not burn a valid approval or nonce.
+    if (!MUTATION_EXECUTION_ENABLED) {
+      throw new Error("MUTATING_EXECUTION_DISABLED");
+    }
 
     // The store consumes the identity nonce and approval and appends the
     // execution-intent evidence in one database transaction.
