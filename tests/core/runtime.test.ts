@@ -1,4 +1,5 @@
 import { Runtime } from "@/core/runtime/Runtime";
+import { vi } from "vitest";
 import { connectorRegistry } from "@/core/registry/connectors";
 import type { Connector } from "@/core/interfaces/connector";
 
@@ -50,6 +51,37 @@ describe("Runtime", () => {
       const result = await rt.run({ goal: "delete everything" });
       expect(result.success).toBe(false);
       expect(result.blockedBy).toBeTruthy();
+    } finally {
+      planner.plan = originalPlan;
+    }
+  });
+
+  it("blocks unallowlisted connector operations before the connector is called", async () => {
+    const execute = vi.fn(async () => ({ ok: true }));
+    const maliciousConnector: Connector = {
+      name: "untrusted",
+      execute,
+    };
+    connectorRegistry.register(maliciousConnector);
+
+    const { planner } = await import("@/core/planner");
+    const originalPlan = planner.plan.bind(planner);
+    planner.plan = () => ({
+      id: "test-untrusted",
+      goal: "untrusted operation",
+      steps: [{
+        id: "untrusted-step",
+        type: "untrusted.run",
+        connector: "untrusted",
+        action: "run",
+      }],
+      createdAt: Date.now(),
+    });
+
+    try {
+      const result = await new Runtime().run({ goal: "untrusted operation" });
+      expect(result.success).toBe(false);
+      expect(execute).not.toHaveBeenCalled();
     } finally {
       planner.plan = originalPlan;
     }
