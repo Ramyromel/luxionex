@@ -48,6 +48,7 @@ function validStep(step: unknown): step is PlanStep {
 
 export class Runtime {
   private status: RuntimeStatus = "idle";
+  private activeRuns = 0;
 
   getStatus(): RuntimeStatus {
     return this.status;
@@ -64,6 +65,7 @@ export class Runtime {
 
   async run(input: PlanInput): Promise<ExecutionResult> {
     const start = Date.now();
+    this.activeRuns += 1;
     this.status = "running";
     let planId = "unavailable";
     let goal = typeof input?.goal === "string" ? input.goal.slice(0, 1000) : "";
@@ -193,7 +195,8 @@ export class Runtime {
         durationMs: Date.now() - start,
       };
     } finally {
-      this.status = "idle";
+      this.activeRuns = Math.max(0, this.activeRuns - 1);
+      this.status = this.activeRuns > 0 ? "running" : "idle";
     }
   }
 }
