@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { canonicalJson, sha256 } from "@/core/governance/Canonical";
 import { IdentityVerifier } from "@/core/governance/IdentityVerifier";
