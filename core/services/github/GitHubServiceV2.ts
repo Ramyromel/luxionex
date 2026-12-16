@@ -9,18 +9,20 @@ type CreateIssuePayload = {
 export class GitHubServiceV2 implements Service {
   public readonly name = "github";
 
-  private readonly client: Octokit;
+  private client?: Octokit;
 
-  constructor() {
+  private getClient(): Octokit {
+    if (this.client) {
+      return this.client;
+    }
+
     const token = process.env.GITHUB_TOKEN;
-
     if (!token) {
       throw new Error("GITHUB_TOKEN is not configured.");
     }
 
-    this.client = new Octokit({
-      auth: token,
-    });
+    this.client = new Octokit({ auth: token });
+    return this.client;
   }
 
   async execute(
@@ -66,7 +68,7 @@ export class GitHubServiceV2 implements Service {
   }
 
   private async getRepository() {
-    const response = await this.client.repos.get({
+    const response = await this.getClient().repos.get({
       owner: this.owner(),
       repo: this.repo(),
     });
@@ -75,7 +77,7 @@ export class GitHubServiceV2 implements Service {
   }
 
   private async listIssues() {
-    const response = await this.client.issues.listForRepo({
+    const response = await this.getClient().issues.listForRepo({
       owner: this.owner(),
       repo: this.repo(),
     });
@@ -97,15 +99,4 @@ export class GitHubServiceV2 implements Service {
 
     const issue = payload as CreateIssuePayload;
 
-    const response = await this.client.issues.create({
-      owner: this.owner(),
-      repo: this.repo(),
-      title: issue.title,
-      body: issue.body,
-    });
-
-    return response.data;
-  }
-}
-
-export const githubServiceV2 = new GitHubServiceV2();
+    const ...[truncated]
