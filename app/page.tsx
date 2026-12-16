@@ -1,102 +1,62 @@
-import Link from "next/link";
+const documents = [
+  {
+    number: "01",
+    category: "Foundation",
+    title: "Enterprise Constitution",
+    description:
+      "The foundational principles and highest level of authority in the LUXIONEX governance model.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/constitution/Enterprise-Constitution.md",
+  },
+  {
+    number: "02",
+    category: "Framework",
+    title: "Governance Framework",
+    description:
+      "How principles become a coherent system of standards, policies, controls, and verification.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/framework/Governance-Framework.md",
+  },
+  {
+    number: "03",
+    category: "Security",
+    title: "Security Policy",
+    description:
+      "Security requirements and governance expectations for the LUXIONEX documentation framework.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/policies/core/Security-Policy.md",
+  },
+  {
+    number: "04",
+    category: "Evidence",
+    title: "Evidence Governance Standard",
+    description:
+      "Guidance for collecting, classifying, retaining, and tracing governance evidence.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/standards/core/Evidence-Governance-Standard.md",
+  },
+  {
+    number: "05",
+    category: "Verification",
+    title: "Verification Procedure",
+    description:
+      "A repeatable process for checking governance requirements and recording outcomes.",
+    href: "https://github.com/Ramyromel/luxionex/blob/main/docs/source/procedures/core/Verification-Procedure.md",
+  },
+];
+
+const layers = [
+  "Constitution",
+  "Framework",
+  "Standards",
+  "Policies",
+  "Controls",
+  "Procedures",
+  "Specifications",
+  "Templates",
+];
 
 export default function Home() {
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "2rem",
-        padding: "2rem",
-        background: "#0b0f19",
-        color: "#ffffff",
-        fontFamily: "system-ui, -apple-system, sans-serif",
-      }}
-    >
-      {/* Logo / Brand */}
-      <div style={{ textAlign: "center" }}>
-        <h1
-          style={{
-            fontSize: "3rem",
-            fontWeight: 800,
-            letterSpacing: "-0.03em",
-            margin: 0,
-            background: "linear-gradient(135deg, #7c6aff 0%, #22d3ee 100%)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-          }}
-        >
-          Luxionex
-        </h1>
-        <p
-          style={{
-            marginTop: "0.5rem",
-            color: "#94a3b8",
-            fontSize: "1.1rem",
-            letterSpacing: "0.05em",
-          }}
-        >
-          Cognitive Intelligence Operating System
-        </p>
-      </div>
-
-      {/* Capability Cards */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: "1rem",
-          maxWidth: "800px",
-          width: "100%",
-        }}
-      >
-        {[
-          { icon: "🤖", title: "Executive Agent", desc: "Orchestrates all agents and decisions" },
-          { icon: "🔗", title: "GitHub Connector", desc: "Repo management, issues, and PRs" },
-          { icon: "📈", title: "Binance Connector", desc: "Market data and order execution" },
-          { icon: "🧠", title: "OpenAI Connector", desc: "Cognitive reasoning and generation" },
-          { icon: "🗺️", title: "Planner", desc: "Decomposes goals into executable steps" },
-          { icon: "🛡️", title: "Reviewer", desc: "Safety gate before any execution" },
-        ].map((card) => (
-          <div
-            key={card.title}
-            style={{
-              background: "#131929",
-              border: "1px solid #1e2a3a",
-              borderRadius: "12px",
-              padding: "1.25rem",
-            }}
-          >
-            <div style={{ fontSize: "1.75rem", marginBottom: "0.5rem" }}>{card.icon}</div>
-            <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>{card.title}</div>
-            <div style={{ color: "#64748b", fontSize: "0.85rem" }}>{card.desc}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* CTA */}
-      <Link
-        href="/dashboard"
-        style={{
-          background: "linear-gradient(135deg, #7c6aff 0%, #22d3ee 100%)",
-          color: "#fff",
-          padding: "0.75rem 2rem",
-          borderRadius: "999px",
-          fontWeight: 700,
-          textDecoration: "none",
-          fontSize: "1rem",
-          letterSpacing: "0.03em",
-        }}
-      >
-        Open Control Center →
-      </Link>
-
-      <footer style={{ color: "#334155", fontSize: "0.75rem" }}>
-        Luxionex OS · v0.1.0
-      </footer>
-    </main>
-  );
-}
+    <main>
+      <header className="site-header">
+        <a aria-label="LUXIONEX home" className="wordmark" href="#">
+          <span className="wordmark-mark" aria-hidden="true">
+            L
+  ...[truncated]
