@@ -15,6 +15,7 @@ export class GitHubServiceV2 implements Service {
   }
 
   async execute(action: string, payload?: unknown): Promise<unknown> {
+    void payload;
     switch (action) {
       case "repo": return this.getRepository();
       case "issues": return this.listIssues();
