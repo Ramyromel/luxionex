@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/agent/route";
+import { executiveAgent } from "@/core/agents/executive";
 
 const TOKEN = "agent-test-token-".repeat(3);
 
@@ -43,6 +44,20 @@ describe("POST /api/agent", () => {
     await expect(response.json()).resolves.toMatchObject({
       decision: { allowed: false },
     });
+  });
+
+  it("denies valid GitHub mutations before invoking the executive agent", async () => {
+    const execute = vi.spyOn(executiveAgent, "execute");
+    try {
+      const response = await POST(request(JSON.stringify({
+        type: "github.createIssue",
+        payload: { title: "valid", body: "must not execute" },
+      }), `Bearer ${TOKEN}`));
+      expect(response.status).toBe(400);
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      execute.mockRestore();
+    }
   });
 
   it("rejects invalid issue payloads before calling a connector", async () => {
