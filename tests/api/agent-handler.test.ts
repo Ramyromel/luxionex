@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAgentHandler } from "@/core/api/agentHandler";
 
 const TOKEN = "t".repeat(48);
 const authHeaders = { authorization: `Bearer ${TOKEN}` };
+
+beforeEach(() => vi.stubEnv("LUXIONEX_API_TOKEN", TOKEN));
+afterEach(() => vi.unstubAllEnvs());
 
 describe("createAgentHandler", () => {
   it("authenticates before reading the body or invoking decision/execution", async () => {
