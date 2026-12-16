@@ -130,6 +130,7 @@ AS $$
 DECLARE
   v_approval governance_approvals%ROWTYPE;
   v_actor governance_actors%ROWTYPE;
+  v_approver governance_actors%ROWTYPE;
   v_head governance_evidence_head%ROWTYPE;
   v_seq BIGINT;
 BEGIN
@@ -160,6 +161,19 @@ BEGIN
     OR v_approval.policy_version <> p_policy_version
   THEN
     RAISE EXCEPTION 'APPROVAL_REPLAY_EXPIRED_OR_CONTEXT_MISMATCH';
+  END IF;
+
+  SELECT * INTO v_approver
+  FROM governance_actors
+  WHERE actor_id = v_approval.approver_actor_id
+  FOR SHARE;
+
+  IF NOT FOUND
+    OR v_approver.status <> 'active'
+    OR NOT ('approver' = ANY(v_approver.roles))
+    OR NOT (p_action_id = ANY(v_approver.scopes))
+  THEN
+    RAISE EXCEPTION 'APPROVER_REVOKED_OR_SCOPE_CHANGED';
   END IF;
 
   UPDATE governance_approvals
@@ -195,6 +209,9 @@ BEGIN
 END;
 $$;
 
--- Application role: read actor/approval records, execute the two functions,
--- and append outcome evidence. Enrollment/revocation and migrations use a
--- separate privileged role. Configure grants explicitly for deployment roles.
+-- Functions are not executable by PUBLIC. Grant execution only to the
+-- dedicated application role after provisioning it and assigning the Vercel
+-- database login to that role. Actor enrollment/revocation and approval
+-- creation must use a separate privileged path.
+REVOKE ALL ON FUNCTION append_governance_evidence(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,CHAR,CHAR,JSONB) FROM PUBLIC;
+REVOKE ALL ON FUNCTION prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB) FROM PUBLIC;
