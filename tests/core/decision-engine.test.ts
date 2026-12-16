@@ -8,19 +8,15 @@ describe("agent DecisionEngine", () => {
     expect(decisionEngine.decide({ type: 7 }).allowed).toBe(false);
   });
 
-  it("allows only the explicitly supported GitHub routes", () => {
+  it("allows only the explicitly supported read-only GitHub routes", () => {
     expect(decisionEngine.decide({ type: "github.repo" })).toMatchObject({
       allowed: true,
       route: "github.repo",
     });
     expect(decisionEngine.decide({
       type: "github.createIssue",
-      payload: { title: "  Security report  ", body: "Details" },
-    })).toMatchObject({
-      allowed: true,
-      route: "github.createIssue",
-      payload: { title: "Security report", body: "Details" },
-    });
+      payload: { title: "valid", body: "description" },
+    })).toMatchObject({ allowed: false });
   });
 
   it("rejects arbitrary routes and payload fields that fail validation", () => {
