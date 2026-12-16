@@ -42,7 +42,17 @@ export class GitHubServiceV2 implements Service {
 
   private async getRepository() {
     const response = await this.getClient().repos.get({ owner: this.owner(), repo: this.repo() });
-    return response.data;
+    const repo = response.data;
+    return {
+      id: repo.id,
+      full_name: repo.full_name,
+      private: repo.private,
+      html_url: repo.html_url,
+      description: repo.description,
+      default_branch: repo.default_branch,
+      visibility: repo.visibility,
+      archived: repo.archived,
+    };
   }
 
   private async listIssues() {
@@ -51,7 +61,14 @@ export class GitHubServiceV2 implements Service {
       repo: this.repo(),
       per_page: 50,
     });
-    return response.data;
+    return response.data.map((issue) => ({
+      number: issue.number,
+      title: issue.title,
+      state: issue.state,
+      html_url: issue.html_url,
+      created_at: issue.created_at,
+      updated_at: issue.updated_at,
+    }));
   }
 
 }
