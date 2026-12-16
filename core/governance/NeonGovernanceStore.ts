@@ -1,7 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
 import { canonicalJson } from "@/core/governance/Canonical";
-const MAX_EVIDENCE_VERIFY_ROWS = 100_000;
-
 import type {
   ActorRecord,
   ApprovalRecord,
@@ -9,6 +7,8 @@ import type {
   ExecutionIntent,
   GovernanceStore,
 } from "@/core/governance/GovernanceTypes";
+
+const MAX_EVIDENCE_VERIFY_ROWS = 100_000;
 
 export interface NeonSqlClient {
   query<T extends Record<string, unknown> = Record<string, unknown>>(
