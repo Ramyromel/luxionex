@@ -20,7 +20,9 @@ describe("/api/trace", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("does not expose trace data without authentication", async () => {
-    expect((await GET(request("GET"))).status).toBe(401);
+    const unauthenticated = await GET(request("GET"));
+    expect(unauthenticated.status).toBe(401);
+    expect(unauthenticated.headers.get("cache-control")).toContain("no-store");
     expect((await POST(request("POST", JSON.stringify({ event: "test" })))).status).toBe(401);
   });
 
