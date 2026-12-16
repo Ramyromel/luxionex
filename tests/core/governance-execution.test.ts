@@ -66,6 +66,7 @@ function harness() {
   const approvalBody = {
     approvalId: "approval-0000000001",
     approverActorId: approver.actorId,
+    approverKeyId: approver.keyId,
     requestId: request.requestId,
     actionId: request.actionId,
     resource: request.resource,
