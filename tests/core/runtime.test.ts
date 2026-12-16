@@ -5,7 +5,11 @@ import type { Connector } from "@/core/interfaces/connector";
 
 const mockConnector: Connector = {
   name: "github",
-  execute: async (_action: string, _payload?: unknown) => ({ ok: true, mock: true }),
+  execute: async (_action: string, _payload?: unknown) => {
+    void _action;
+    void _payload;
+    return { ok: true, mock: true };
+  },
 };
 
 beforeAll(() => {
