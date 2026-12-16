@@ -127,6 +127,35 @@ describe("Runtime", () => {
     }
   });
 
+  it("rejects a plan whose declared type does not match its connector action", async () => {
+    const execute = vi.fn(async () => ({ ok: true }));
+    connectorRegistry.register({ name: "github", execute });
+
+    const { planner } = await import("@/core/planner");
+    const originalPlan = planner.plan.bind(planner);
+    planner.plan = () => ({
+      id: "test-type-mismatch",
+      goal: "mismatched operation",
+      steps: [{
+        id: "mismatched-step",
+        type: "github.createIssue",
+        connector: "github",
+        action: "repo",
+      }],
+      createdAt: Date.now(),
+    });
+
+    try {
+      const result = await new Runtime().run({ goal: "mismatched operation" });
+      expect(result.success).toBe(false);
+      expect(result.blockedBy).toContain("Invalid or unsupported execution plan");
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      planner.plan = originalPlan;
+      connectorRegistry.register(mockConnector);
+    }
+  });
+
   it("returns idle status after execution", async () => {
     const rt = new Runtime();
     await rt.run({ goal: "list github issues" });
