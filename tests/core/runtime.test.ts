@@ -197,4 +197,34 @@ describe("Runtime", () => {
       connectorRegistry.register(mockConnector);
     }
   });
+  it("rejects plan dependency metadata until dependency execution is implemented", async () => {
+    const execute = vi.fn(async () => ({ ok: true }));
+    connectorRegistry.register({ name: "github", execute });
+
+    const { planner } = await import("@/core/planner");
+    const originalPlan = planner.plan.bind(planner);
+    planner.plan = () => ({
+      id: "test-unsupported-dependency",
+      goal: "unsupported dependency",
+      steps: [{
+        id: "dependent",
+        type: "github.issues",
+        connector: "github",
+        action: "issues",
+        dependsOn: [],
+      }],
+      createdAt: Date.now(),
+    });
+
+    try {
+      const result = await new Runtime().run({ goal: "unsupported dependency" });
+      expect(result.success).toBe(false);
+      expect(result.blockedBy).toContain("Invalid or unsupported execution plan");
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      planner.plan = originalPlan;
+      connectorRegistry.register(mockConnector);
+    }
+  });
+
 });
