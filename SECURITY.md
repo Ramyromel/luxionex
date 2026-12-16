@@ -42,9 +42,11 @@ HTTPS. Do not put it in URLs, query strings, browser storage, or client bundles.
 ### GitHub token scope
 
 Use the narrowest repository-scoped permissions required by enabled operations.
-Issue creation requires Issues write access; repository and issue reads require
-read access. Prefer a fine-grained repository-scoped token over an account-wide
-classic token.
+The Agent API currently requires repository metadata read access only. Keep
+the token read-only. GitHub mutations are disabled in the application until
+trusted actor identity, signed approvals, replay prevention, and durable
+evidence are integrated and tested. Prefer a fine-grained repository-scoped
+token over an account-wide classic token.
 
 ## Request and execution boundaries
 
@@ -52,7 +54,7 @@ classic token.
   bounded request body.
 - The agent decision engine permits only explicitly listed GitHub operations.
 - Connector execution is independently checked by the execution policy.
-- GitHub issue fields and OpenAI chat inputs are type- and size-validated.
+- OpenAI chat inputs are type- and size-validated; GitHub write operations are disabled.
 - Trace ingestion accepts only event, source, and correlation ID fields;
   reads require authentication and storage is capped at 100 entries.
 - CI uses read-only repository permissions, disables persisted checkout
@@ -82,3 +84,10 @@ constitute an independent security audit or penetration test.
 The Vercel Firewall rule is a platform control, not a substitute for API
 authentication. The API bearer token is a machine-to-machine credential; it is
 not a per-user identity system and must never be exposed in browser code.
+
+
+The current Agent API is intentionally read-only. Do not re-enable issue creation
+or any other external mutation by changing only an allowlist entry. Mutation
+support requires a complete approval path bound to the authenticated actor,
+exact resource and payload digest, a one-time replay-protected approval, and
+durable decision/outcome evidence before and after execution.
