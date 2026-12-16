@@ -16,11 +16,13 @@ describe("Neon governance evidence adapter", () => {
     const zero = "0".repeat(64);
     const event = { type: "execution.intent", requestId: "r-1", actorId: "a-1" };
     const hash = entryHash(zero, event);
+    const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      if (statement.includes("SELECT last_hash")) return [{ last_hash: hash }];
+      return [{ previous_hash: zero, entry_hash: hash, event }];
+    });
     const sql: NeonSqlClient = {
-      query: vi.fn(async <T extends Record<string, unknown>>(statement: string): Promise<T[]> => {
-        if (statement.includes("SELECT last_hash")) return [{ last_hash: hash }] as T[];
-        return [{ previous_hash: zero, entry_hash: hash, event }] as T[];
-      }),
+      query: async <T extends Record<string, unknown>>(statement: string, params: unknown[] = []) =>
+        query(statement, params) as unknown as T[],
     };
 
     const result = await new NeonGovernanceStore(sql).verifyEvidenceChain();
@@ -32,11 +34,13 @@ describe("Neon governance evidence adapter", () => {
     const original = { type: "execution.intent", requestId: "r-1" };
     const hash = entryHash(zero, original);
     const tampered = { ...original, requestId: "r-attacker" };
+    const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      if (statement.includes("SELECT last_hash")) return [{ last_hash: hash }];
+      return [{ previous_hash: zero, entry_hash: hash, event: tampered }];
+    });
     const sql: NeonSqlClient = {
-      query: vi.fn(async <T extends Record<string, unknown>>(statement: string): Promise<T[]> => {
-        if (statement.includes("SELECT last_hash")) return [{ last_hash: hash }] as T[];
-        return [{ previous_hash: zero, entry_hash: hash, event: tampered }] as T[];
-      }),
+      query: async <T extends Record<string, unknown>>(statement: string, params: unknown[] = []) =>
+        query(statement, params) as unknown as T[],
     };
 
     const result = await new NeonGovernanceStore(sql).verifyEvidenceChain();
@@ -45,11 +49,15 @@ describe("Neon governance evidence adapter", () => {
 
   it("calls the atomic intent function with all twelve bound parameters", async () => {
     const zero = "0".repeat(64);
-    const query = vi.fn(async <T extends Record<string, unknown>>(statement: string): Promise<T[]> => {
-      if (statement.includes("SELECT last_hash")) return [{ last_hash: zero }] as T[];
-      return [{ evidence_id: "00000000-0000-4000-8000-000000000001" }] as T[];
+    const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      if (statement.includes("SELECT last_hash")) return [{ last_hash: zero }];
+      return [{ evidence_id: "00000000-0000-4000-8000-000000000001" }];
     });
-    const store = new NeonGovernanceStore({ query });
+    const sql: NeonSqlClient = {
+      query: async <T extends Record<string, unknown>>(statement: string, params: unknown[] = []) =>
+        query(statement, params) as unknown as T[],
+    };
+    const store = new NeonGovernanceStore(sql);
     const result = await store.prepareExecution({
       request: {
         requestId: "request-1",
@@ -73,7 +81,7 @@ describe("Neon governance evidence adapter", () => {
 
   it("fails closed when the evidence head is missing", async () => {
     const sql: NeonSqlClient = {
-      query: vi.fn(async <T extends Record<string, unknown>>(): Promise<T[]> => []),
+      query: async <T extends Record<string, unknown>>(): Promise<T[]> => [],
     };
     await expect(new NeonGovernanceStore(sql).appendOutcome({
       requestId: "request-1",
