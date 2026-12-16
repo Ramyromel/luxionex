@@ -2,10 +2,6 @@ import "server-only";
 import { Octokit } from "@octokit/rest";
 import type { Service } from "@/core/interfaces/service";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 export class GitHubServiceV2 implements Service {
   public readonly name = "github";
   private client?: Octokit;
