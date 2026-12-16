@@ -55,6 +55,24 @@ describe("canonical action governance contract", () => {
     });
   });
 
+  it("validates a mutating action payload during governance preflight without opening execution", () => {
+    expect(policyEngine.evaluateForGovernance({
+      connector: "github",
+      action: "createIssue",
+      payload: { title: "valid", body: "description" },
+    })).toMatchObject({ allow: true, action: { id: "github.createIssue" } });
+    expect(policyEngine.evaluateForGovernance({
+      connector: "github",
+      action: "createIssue",
+      payload: { title: "", unexpected: true },
+    })).toMatchObject({ allow: false, reason: "INVALID_PAYLOAD" });
+    expect(policyEngine.evaluate({
+      connector: "github",
+      action: "createIssue",
+      payload: { title: "valid" },
+    })).toMatchObject({ allow: false, reason: "MUTATING_EXECUTION_DISABLED" });
+  });
+
   it("cannot pass a mutating action even when caller claims all gates passed", () => {
     const mutation: ActionDefinition = {
       id: "github.createIssue",
