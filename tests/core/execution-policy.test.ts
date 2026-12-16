@@ -29,7 +29,7 @@ describe("connector execution policy", () => {
     })).resolves.toMatchObject({ allow: false });
   });
 
-  it("validates OpenAI and Binance inputs", async () => {
+  it("validates OpenAI inputs and keeps the unimplemented Binance adapter disabled", async () => {
     await expect(decisionEngine.evaluate({
       connector: "openai",
       action: "chat",
@@ -46,12 +46,6 @@ describe("connector execution policy", () => {
       connector: "binance",
       action: "ticker",
       payload: { symbol: "BTCUSDT" },
-    })).resolves.toEqual({ allow: true });
-
-    await expect(decisionEngine.evaluate({
-      connector: "binance",
-      action: "ticker",
-      payload: { symbol: "../../secrets" },
-    })).resolves.toMatchObject({ allow: false });
+    })).resolves.toMatchObject({ allow: false, reason: "ACTION_DISABLED" });
   });
 });
