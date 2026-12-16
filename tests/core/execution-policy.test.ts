@@ -13,7 +13,7 @@ describe("connector execution policy", () => {
     }
   });
 
-  it("validates GitHub issue payloads before allowing execution", async () => {
+  it("denies GitHub mutations regardless of payload validity", async () => {
     await expect(decisionEngine.evaluate({
       connector: "github",
       action: "createIssue",
