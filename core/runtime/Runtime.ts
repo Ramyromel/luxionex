@@ -3,7 +3,7 @@ import { logger } from "@/core/logger";
 import { eventBus } from "@/core/events";
 import { planner } from "@/core/planner";
 import { reviewer } from "@/core/reviewer";
-import { connectorRegistry } from "@/core/registry/connectors";
+import { connectorManager } from "@/core/manager/ConnectorManager";
 import { decisionEngine } from "@/core/decision/DecisionEngine";
 import type { PlanInput, PlanStep } from "@/core/planner";
 
@@ -42,7 +42,8 @@ function validStep(step: unknown): step is PlanStep {
     typeof record.connector === "string" &&
     /^[a-z][a-z0-9_-]{0,63}$/.test(record.connector) &&
     typeof record.action === "string" &&
-    /^[a-z][a-z0-9_-]{0,63}$/.test(record.action)
+    /^[a-z][a-z0-9_-]{0,63}$/.test(record.action) &&
+    record.type === `${record.connector}.${record.action}`
   );
 }
 
@@ -110,7 +111,7 @@ export class Runtime {
         };
       }
 
-      // Authorize every step before performing the first side effect.
+      // Authorize every step and capture its connector instance before any side effect.
       const preflight = await Promise.all(
         plan.steps.map(async (step) => ({
           step,
@@ -119,7 +120,7 @@ export class Runtime {
             action: step.action,
             payload: step.payload,
           }),
-          connector: connectorRegistry.get(step.connector),
+          connector: connectorManager.get(step.connector),
         }))
       );
 
@@ -149,12 +150,16 @@ export class Runtime {
       for (const item of preflight) {
         const { step, connector } = item;
         if (!connector) {
-          // The complete preflight above guarantees this branch is unreachable.
           throw new Error("Preflight invariant violated.");
         }
 
         try {
-          const result = await connector.execute(step.action, step.payload);
+          const result = await connectorManager.execute(
+            step.connector,
+            step.action,
+            step.payload,
+            connector
+          );
           const succeeded = !connectorReportedFailure(result);
           results.push({
             stepId: step.id,
