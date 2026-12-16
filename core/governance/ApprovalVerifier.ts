@@ -23,6 +23,9 @@ export class ApprovalVerifier {
     if (!approval || approval.consumedAt !== null) {
       throw new Error("APPROVAL_UNAVAILABLE");
     }
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(approval.nonce)) {
+      throw new Error("APPROVAL_NONCE_INVALID");
+    }
     if (
       approval.requestId !== request.requestId ||
       approval.actionId !== request.actionId ||
@@ -40,6 +43,9 @@ export class ApprovalVerifier {
     if (!approver || approver.status !== "active") {
       throw new Error("APPROVER_NOT_ACTIVE");
     }
+    if (approval.approverKeyId !== approver.keyId) {
+      throw new Error("APPROVER_KEY_MISMATCH");
+    }
     if (!approver.roles.includes("approver") || !approver.scopes.includes(request.actionId)) {
       throw new Error("APPROVER_SCOPE_DENIED");
     }
@@ -50,6 +56,7 @@ export class ApprovalVerifier {
       const signed = canonicalJson({
         approvalId: approval.approvalId,
         approverActorId: approval.approverActorId,
+        approverKeyId: approval.approverKeyId,
         requestId: approval.requestId,
         actionId: approval.actionId,
         resource: approval.resource,
@@ -58,12 +65,15 @@ export class ApprovalVerifier {
         nonce: approval.nonce,
         expiresAt: approval.expiresAt,
       });
-      valid = verifySignature(
-        null,
-        Buffer.from(signed, "utf8"),
-        publicKey,
-        Buffer.from(approval.signature, "base64")
-      );
+      const signature = Buffer.from(approval.signature, "base64");
+      valid = signature.length === 64 &&
+        signature.toString("base64") === approval.signature &&
+        verifySignature(
+          null,
+          Buffer.from(signed, "utf8"),
+          publicKey,
+          signature
+        );
     } catch {
       valid = false;
     }
