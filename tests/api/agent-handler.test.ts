@@ -18,6 +18,26 @@ describe("createAgentHandler", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it("rejects an oversized streamed body before decision or execution", async () => {
+    const decide = vi.fn(() => ({ allowed: true }));
+    const execute = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(64 * 1024 + 1));
+      },
+    }, { highWaterMark: 0 });
+    const handler = createAgentHandler({ decide, execute });
+    const response = await handler(new Request("https://example.test", {
+      method: "POST",
+      headers: authHeaders,
+      body,
+      duplex: "half",
+    } as RequestInit));
+    expect(response.status).toBe(413);
+    expect(decide).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed JSON before decision or execution", async () => {
     const decide = vi.fn(() => ({ allowed: true }));
     const execute = vi.fn();
