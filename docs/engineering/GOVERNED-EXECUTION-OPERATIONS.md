@@ -34,9 +34,9 @@ A failed database call, missing schema, missing actor, revoked actor, bad signat
 
 ## Evidence integrity
 
-Each ledger row stores the prior hash and a SHA-256 hash over the prior hash plus canonical event JSON. A singleton head row serializes append operations with `SELECT ... FOR UPDATE`. The append functions compare the caller's prior hash with the locked current head; a concurrent stale writer fails and its transaction rolls back, including approval consumption.
+Each ledger row stores the prior hash and a SHA-256 hash over the prior hash plus canonical event JSON. A singleton head row serializes append operations with `SELECT ... FOR UPDATE`. The append functions compare the caller's prior hash with the locked current head; a concurrent stale writer fails and its transaction rolls back, including identity-nonce insertion, approval consumption, and intent evidence. Application access is through SECURITY DEFINER functions with a fixed search path; the dedicated `luxionex_app` role receives read-only table access plus EXECUTE on those functions, not direct ledger or approval mutation privileges.
 
-`NeonGovernanceStore.verifyEvidenceChain()` replays the ordered ledger and checks every prior-hash link and event hash against the current head. This detects modification or truncation relative to the stored head; it does not provide independent external anchoring. A database owner able to rewrite both rows and head could rewrite the whole chain. External anchoring and independent backups remain future controls.
+`NeonGovernanceStore.verifyEvidenceChain()` replays up to 100,000 ordered entries and checks every prior-hash link and event hash against the current head. Larger ledgers fail with an explicit verification-limit error rather than being reported as valid. This detects modification or truncation relative to the stored head; it does not provide independent external anchoring. A database owner able to rewrite both rows and head could rewrite the whole chain. External anchoring and independent backups remain future controls.
 
 ## Key and role boundaries
 
@@ -53,7 +53,7 @@ Each ledger row stores the prior hash and a SHA-256 hash over the prior hash plu
 3. Keep migration credentials separate from the runtime role; do not use a database owner connection string as the public application runtime credential.
 4. Add and lock `@neondatabase/serverless`, wire its query interface into `createNeonGovernanceCoordinator`, and pass the coordinator to the server-side ConnectorManager. This is a required integration task, not currently active.
 5. Apply `docs/engineering/migrations/001-governance-ledger.sql` using a controlled migration identity.
-6. Create and grant a dedicated runtime database role with only the required SELECT/INSERT/UPDATE privileges and EXECUTE on the two governance functions. Keep actor enrollment and approval creation outside this role.
+6. Apply the migration's `luxionex_app` role grants, create a dedicated login through the provider console, and grant that login membership in `luxionex_app`. The runtime role has SELECT access and stored-function EXECUTE only; keep actor enrollment and approval creation outside this role.
 7. Verify schema version, database connectivity, append/verify round-trip, concurrency, replay rejection, and backup/restore before considering any mutation activation.
 
 ## Current release guard
