@@ -22,6 +22,7 @@ export type IdentityProof = Readonly<{
 export type ApprovalRecord = Readonly<{
   approvalId: string;
   approverActorId: string;
+  approverKeyId: string;
   requestId: string;
   actionId: string;
   resource: string;
@@ -53,8 +54,10 @@ export type ExecutionAuthorization = Readonly<{
 export type ExecutionIntent = Readonly<{
   request: GovernanceRequest;
   actorId: string;
+  identityKeyId: string;
   identityNonce: string;
   approvalId: string;
+  approverKeyId: string;
   payloadDigest: string;
 }>;
 
