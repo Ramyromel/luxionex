@@ -11,6 +11,7 @@ export class TraceLogger {
   private traces: TraceEvent[] = [];
 
   start(type: string, _payload?: unknown) {
+    void _payload;
     const id = crypto.randomUUID();
     this.push({
       id,
@@ -22,6 +23,7 @@ export class TraceLogger {
   }
 
   update(id: string, stage: TraceEvent["stage"], _meta?: unknown) {
+    void _meta;
     this.push({
       id,
       type: "trace-update",
