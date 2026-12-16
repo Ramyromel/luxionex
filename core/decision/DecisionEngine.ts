@@ -7,54 +7,83 @@ export type DecisionContext = {
 export type DecisionResult = {
   allow: boolean;
   reason?: string;
-  modifiedAction?: string;
-  modifiedPayload?: unknown;
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validIssuePayload(payload: unknown): boolean {
+  if (!isRecord(payload)) return false;
+
+  return (
+    typeof payload.title === "string" &&
+    payload.title.trim().length > 0 &&
+    payload.title.trim().length <= 256 &&
+    (payload.body === undefined ||
+      (typeof payload.body === "string" && payload.body.length <= 10000))
+  );
+}
 
 export class DecisionEngine {
   async evaluate(ctx: DecisionContext): Promise<DecisionResult> {
-    const { connector, action } = ctx;
-
-    // 1. حماية أساسية (Safety Gate)
-    if (!connector || !action) {
-      return {
-        allow: false,
-        reason: "Invalid execution context",
-      };
+    if (
+      !ctx ||
+      typeof ctx.connector !== "string" ||
+      typeof ctx.action !== "string" ||
+      !ctx.connector ||
+      !ctx.action
+    ) {
+      return { allow: false, reason: "Invalid execution context" };
     }
 
-    // 2. حظر عمليات خطرة افتراضيًا (Guard Layer)
-    const blockedActions = ["deleteRepo", "transferOwnership", "wipe"];
-    if (blockedActions.includes(action)) {
-      return {
-        allow: false,
-        reason: "Action blocked by policy layer",
-      };
-    }
+    const operation = `${ctx.connector}.${ctx.action}`;
 
-    // 3. Binance risk gate (placeholder control)
-    if (connector === "binance") {
-      if (!ctx.payload) {
-        return {
-          allow: false,
-          reason: "Binance requires payload validation",
-        };
+    switch (operation) {
+      case "github.repo":
+      case "github.issues":
+      case "openai.models":
+        return ctx.payload === undefined || ctx.payload === null
+          ? { allow: true }
+          : { allow: false, reason: "This operation does not accept a payload" };
+
+      case "github.createIssue":
+        return validIssuePayload(ctx.payload)
+          ? { allow: true }
+          : { allow: false, reason: "Invalid GitHub issue payload" };
+
+      case "openai.chat": {
+        if (!isRecord(ctx.payload)) {
+          return { allow: false, reason: "Invalid OpenAI payload" };
+        }
+        const message = ctx.payload.message;
+        const model = ctx.payload.model;
+        if (
+          typeof message !== "string" ||
+          message.trim().length === 0 ||
+          message.length > 12000 ||
+          (model !== undefined &&
+            (typeof model !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(model)))
+        ) {
+          return { allow: false, reason: "Invalid OpenAI chat input" };
+        }
+        return { allow: true };
       }
-    }
 
-    // 4. GitHub soft rules
-    if (connector === "github" && action === "createIssue") {
-      const p = ctx.payload as any;
-      if (!p?.title) {
-        return {
-          allow: false,
-          reason: "Issue title required",
-        };
+      case "binance.ticker": {
+        if (!isRecord(ctx.payload)) {
+          return { allow: false, reason: "Invalid Binance ticker payload" };
+        }
+        const symbol = ctx.payload.symbol;
+        if (typeof symbol !== "string" || !/^[A-Z0-9]{2,20}$/.test(symbol)) {
+          return { allow: false, reason: "Invalid Binance symbol" };
+        }
+        return { allow: true };
       }
-    }
 
-    // 5. Default allow
-    return { allow: true };
+      default:
+        return { allow: false, reason: "Operation is not allowlisted" };
+    }
   }
 }
 
