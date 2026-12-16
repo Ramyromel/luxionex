@@ -16,14 +16,10 @@ export class DecisionEngine {
   async evaluate(ctx: DecisionContext): Promise<DecisionResult> {
     const policy = policyEngine.evaluate(ctx);
     if (!policy.allow) {
-      return { allow: false, reason: policy.reason, actionId: policy.action?.id };
+      return { allow: false, reason: policy.reason };
     }
 
-    return {
-      allow: true,
-      reason: policy.reason,
-      actionId: policy.action.id,
-    };
+    return { allow: true };
   }
 }
 
