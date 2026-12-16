@@ -2,6 +2,7 @@ import {
   getActionDefinition,
   type ActionDefinition,
 } from "@/core/governance/ActionRegistry";
+import { evaluateMutationGate } from "@/core/governance/MutationGate";
 
 export type PolicyInput = {
   connector: string;
@@ -78,9 +79,15 @@ export class PolicyEngine {
     if (!action) return { allow: false, reason: "ACTION_NOT_REGISTERED" };
     if (!action.enabled) return { allow: false, action, reason: "ACTION_DISABLED" };
 
-    // There is deliberately no path to enable mutating execution in this release.
-    if (action.executionMode !== "read_only") {
-      return { allow: false, action, reason: "MUTATIONS_DISABLED" };
+    // Identity, approval, and durable-evidence gates are mandatory for mutations.
+    // The immutable release switch remains false, so no mutating action can pass.
+    const mutationGate = evaluateMutationGate(action, {
+      verifiedIdentity: false,
+      validApproval: false,
+      durableEvidenceAvailable: false,
+    });
+    if (!mutationGate.allowed) {
+      return { allow: false, action, reason: mutationGate.reason };
     }
 
     const invalidPayload = validatePayload(action.id, input.payload);
