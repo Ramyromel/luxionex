@@ -128,7 +128,7 @@ export class NeonGovernanceStore implements GovernanceStore {
           ]
         )
       : await this.sql.query<IdRow>(
-          "SELECT append_governance_evidence($1,$2,$3,$4,$5,$6,$7,$8,$9) AS evidence_id",
+          "SELECT append_governance_evidence($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AS evidence_id",
           [
             evidenceId,
             eventType,
