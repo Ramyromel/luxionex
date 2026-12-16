@@ -50,6 +50,39 @@ function hashEvidence(previousHash: string, event: Record<string, unknown>): str
 export class NeonGovernanceStore implements GovernanceStore {
   constructor(private readonly sql: NeonSqlClient) {}
 
+  async verifyEvidenceChain(): Promise<{ valid: boolean; entries: number }> {
+    type EvidenceRow = {
+      previous_hash: string;
+      entry_hash: string;
+      event: Record<string, unknown> | string;
+    };
+    const [entries, heads] = await Promise.all([
+      this.sql.query<EvidenceRow>(
+        "SELECT previous_hash, entry_hash, event FROM governance_evidence ORDER BY seq ASC",
+        []
+      ),
+      this.sql.query<EvidenceHead>(
+        "SELECT last_hash FROM governance_evidence_head WHERE singleton = TRUE",
+        []
+      ),
+    ]);
+    if (!heads[0]) throw new Error("EVIDENCE_HEAD_UNAVAILABLE");
+
+    let previousHash = "0".repeat(64);
+    for (const row of entries) {
+      if (row.previous_hash !== previousHash) return { valid: false, entries: entries.length };
+      const event = typeof row.event === "string" ? JSON.parse(row.event) as Record<string, unknown> : row.event;
+      const expectedHash = hashEvidence(previousHash, event);
+      if (expectedHash !== row.entry_hash) return { valid: false, entries: entries.length };
+      previousHash = row.entry_hash;
+    }
+
+    return {
+      valid: previousHash === heads[0].last_hash,
+      entries: entries.length,
+    };
+  }
+
   async getActor(actorId: string): Promise<ActorRecord | null> {
     const rows = await this.sql.query<ActorRow>(
       "SELECT actor_id, key_id, public_key_pem, status, roles, scopes FROM governance_actors WHERE actor_id = $1 LIMIT 1",
