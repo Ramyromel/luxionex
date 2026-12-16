@@ -2,6 +2,7 @@ export type CognitiveEvent = {
   id: string;
   type: string;
   timestamp: number;
+  payload?: unknown;
 };
 
 const MAX_EVENTS = 500;
