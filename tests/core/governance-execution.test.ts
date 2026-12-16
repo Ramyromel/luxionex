@@ -219,6 +219,29 @@ describe("governed execution identity and approval chain", () => {
     expect(fakeCoordinator.recordOutcome).not.toHaveBeenCalled();
   });
 
+  it("does not query identity or invoke a connector when policy rejects the payload", async () => {
+    const h = harness();
+    const execute = vi.fn(async () => ({ ok: true }));
+    const manager = new ConnectorManager(new GovernanceCoordinator(h.store));
+    manager.register({ name: "github", execute });
+    const invalidRequest = { ...request, payload: { title: "", unexpected: true } };
+
+    const result = await manager.executeGoverned(
+      "github",
+      "createIssue",
+      invalidRequest.payload,
+      invalidRequest,
+      {
+        identity: h.identity,
+        approval: { approvalId: h.approval.approvalId },
+      }
+    );
+
+    expect(result).toMatchObject({ ok: false, reason: "INVALID_PAYLOAD" });
+    expect(h.store.getActor).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("does not invoke a connector when identity verification fails", async () => {
     const h = harness();
     const execute = vi.fn(async () => ({ ok: true }));
