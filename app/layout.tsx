@@ -2,14 +2,21 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LUXIONEX — Governance Framework",
+  title: "LUXIONEX — Beyond the Known",
   description:
-    "A practical governance library for architecture, security, risk, and responsible system evolution.",
+    "An evidence-first governance architecture connecting principles, standards, policies, controls, and verification.",
+  applicationName: "LUXIONEX",
   openGraph: {
-    title: "LUXIONEX — Governance Framework",
+    title: "LUXIONEX — Beyond the Known",
     description:
-      "Principles made actionable through standards, controls, and verification.",
+      "One coherent governance system. From authority to action, built around evidence.",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LUXIONEX — Beyond the Known",
+    description:
+      "An evidence-first governance architecture for complex systems.",
   },
 };
 
