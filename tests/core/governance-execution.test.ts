@@ -127,6 +127,14 @@ describe("governed execution identity and approval chain", () => {
     )).rejects.toThrow("IDENTITY_CONTEXT_MISMATCH");
   });
 
+  it("rejects an identity proof signed by a rotated key", async () => {
+    const h = harness();
+    h.actors.set(h.actor.actorId, { ...h.actor, keyId: "actor-key-rotated" });
+    await expect(new IdentityVerifier(h.store).verify(
+      h.identity, request, h.payloadDigest
+    )).rejects.toThrow("IDENTITY_KEY_MISMATCH");
+  });
+
   it("rejects an identity proof with an invalid signature", async () => {
     const h = harness();
     await expect(new IdentityVerifier(h.store).verify(
@@ -161,6 +169,14 @@ describe("governed execution identity and approval chain", () => {
     )).rejects.toThrow("APPROVAL_CONTEXT_MISMATCH");
   });
 
+  it("rejects an approval whose signer key has rotated", async () => {
+    const h = harness();
+    h.actors.set(h.approver.actorId, { ...h.approver, keyId: "approver-key-rotated" });
+    await expect(new ApprovalVerifier(h.store).verify(
+      h.approval.approvalId, request, h.payloadDigest
+    )).rejects.toThrow("APPROVER_KEY_MISMATCH");
+  });
+
   it("rejects an expired approval", async () => {
     const h = harness();
     h.store.getApproval = vi.fn(async () => ({ ...h.approval, expiresAt: Date.now() - 1 }));
@@ -175,6 +191,32 @@ describe("governed execution identity and approval chain", () => {
     await expect(new ApprovalVerifier(h.store).verify(
       h.approval.approvalId, request, h.payloadDigest
     )).rejects.toThrow("APPROVER_SCOPE_DENIED");
+  });
+
+  it("rejects an injected coordinator that tries to bypass the immutable mutation switch", async () => {
+    const h = harness();
+    const execute = vi.fn(async () => ({ ok: true }));
+    const fakeCoordinator = {
+      prepare: vi.fn(async () => ({
+        request,
+        actorId: h.actor.actorId,
+        payloadDigest: h.payloadDigest,
+        intentEvidenceId: "fake-intent",
+      })),
+      recordOutcome: vi.fn(async () => ({ evidenceId: "fake-outcome" })),
+    } as unknown as GovernanceCoordinator;
+    const manager = new ConnectorManager(fakeCoordinator);
+    manager.register({ name: "github", execute });
+
+    const result = await manager.executeGoverned(
+      "github", "createIssue", request.payload, request,
+      { identity: h.identity, approval: { approvalId: h.approval.approvalId } }
+    );
+
+    expect(result).toMatchObject({ ok: false, reason: "MUTATING_EXECUTION_DISABLED" });
+    expect(fakeCoordinator.prepare).toHaveBeenCalledOnce();
+    expect(execute).not.toHaveBeenCalled();
+    expect(fakeCoordinator.recordOutcome).not.toHaveBeenCalled();
   });
 
   it("does not invoke a connector when identity verification fails", async () => {
