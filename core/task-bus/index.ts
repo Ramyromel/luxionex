@@ -7,7 +7,7 @@ export type Task = {
 export class TaskBus {
   dispatch(task: Task) {
     // Payloads may contain user data or credentials; never write them to logs.
-    console.info("[TaskBus] dispatch", { taskId: task.id, taskType: task.type });
+    console.info("[TaskBus] dispatch");
     return {
       success: true,
       task,
