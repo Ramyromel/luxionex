@@ -24,7 +24,11 @@ export async function readBoundedText(
 
       totalBytes += value.byteLength;
       if (totalBytes > maxBytes) {
-        await reader.cancel();
+        try {
+          await reader.cancel();
+        } catch {
+          // The size limit has already been enforced; cancellation is best-effort.
+        }
         return { ok: false, reason: "too_large" };
       }
       chunks.push(value);
