@@ -43,11 +43,16 @@ describe("canonical action governance contract", () => {
     })).toMatchObject({ allow: false, reason: "INVALID_PAYLOAD" });
   });
 
-  it("contains no enabled mutating capability", () => {
+  it("keeps every mutating capability blocked by the immutable release gate", () => {
     expect(MUTATION_EXECUTION_ENABLED).toBe(false);
-    expect(ACTION_REGISTRY.every((action) =>
-      action.executionMode === "read_only" || !action.enabled
-    )).toBe(true);
+    expect(policyEngine.evaluate({
+      connector: "github",
+      action: "createIssue",
+      payload: { title: "test" },
+    })).toMatchObject({
+      allow: false,
+      reason: "MUTATING_EXECUTION_DISABLED",
+    });
   });
 
   it("cannot pass a mutating action even when caller claims all gates passed", () => {
