@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { canonicalJson } from "@/core/governance/Canonical";
+const MAX_EVIDENCE_VERIFY_ROWS = 100_000;
+
 import type {
   ActorRecord,
   ApprovalRecord,
@@ -59,7 +61,7 @@ export class NeonGovernanceStore implements GovernanceStore {
     };
     const [entries, heads] = await Promise.all([
       this.sql.query<EvidenceRow>(
-        "SELECT previous_hash, entry_hash, event FROM governance_evidence ORDER BY seq ASC",
+        `SELECT previous_hash, entry_hash, event FROM governance_evidence ORDER BY seq ASC LIMIT ${MAX_EVIDENCE_VERIFY_ROWS + 1}`,
         []
       ),
       this.sql.query<EvidenceHead>(
@@ -68,6 +70,9 @@ export class NeonGovernanceStore implements GovernanceStore {
       ),
     ]);
     if (!heads[0]) throw new Error("EVIDENCE_HEAD_UNAVAILABLE");
+    if (entries.length > MAX_EVIDENCE_VERIFY_ROWS) {
+      throw new Error("EVIDENCE_CHAIN_VERIFICATION_LIMIT_EXCEEDED");
+    }
 
     let previousHash = "0".repeat(64);
     for (const row of entries) {
@@ -132,8 +137,9 @@ export class NeonGovernanceStore implements GovernanceStore {
     event: Record<string, unknown>,
     prepare?: ExecutionIntent
   ): Promise<{ evidenceId: string }> {
-    // A conflicting head is a safe failure. The caller must obtain a fresh
-    // authorization rather than retrying an already-consumed approval.
+    // A conflicting head rolls back the intent, nonce and approval consumption
+    // in the stored-function transaction. This request fails closed; it does
+    // not retry the connector or silently skip the conflicting ledger entry.
     const heads = await this.sql.query<EvidenceHead>(
       "SELECT last_hash FROM governance_evidence_head WHERE singleton = TRUE",
       []
