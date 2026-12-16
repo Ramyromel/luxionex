@@ -1,6 +1,6 @@
 # LUXIONEX Unified Execution Contract
 
-**Status:** Phase 1 implemented on the review branch; end-to-end mutation authorization is NOT IMPLEMENTED.
+**Status:** Identity, approval, evidence, and governed-connector code paths are implemented on the review branch. End-to-end live Neon authorization is NOT ACTIVE; mutation execution remains disabled.
 **Scope:** TypeScript application execution path.
 **Normative rule:** Unknown, disabled, malformed, or incompletely authorized actions fail closed.
 
@@ -15,9 +15,9 @@ The stages are not interchangeable. A later stage cannot repair a failed earlier
 | Action Registry | One canonical capability record per operation: stable ID, connector/action, enabled state, API exposure, execution mode, required controls. | `core/governance/ActionRegistry.ts` | Implemented; control catalog reconciliation remains open |
 | Decision | Resolve the requested operation only through the registry; API exposure is a strict subset. | `core/engine/DecisionEngine.ts` | Implemented |
 | Policy | Validate action state and payload; reject unregistered and disabled operations. | `core/governance/PolicyEngine.ts`, `core/decision/DecisionEngine.ts` | Implemented |
-| Identity | Establish a cryptographically verified actor and its scope. | Existing HTTP bearer token is machine authentication only; it is not an individual trusted identity. | Open |
-| Approval | Verify a signed, action/resource/payload/policy-bound approval and consume it once. | Experimental prototype is not integrated into this execution path. | Open |
-| Execution | Invoke only the exact connector/action that passed the preceding gates. | `core/manager/ConnectorManager.ts`; Router and Runtime use this boundary. | Partial; read-only only |
+| Identity | Establish a cryptographically verified actor and its scope. | `IdentityVerifier.ts` verifies Ed25519 proof, current key ID, action scope, timestamp, request/resource binding, payload digest, and nonce format. SQL rechecks actor status/scope/key ID in the intent transaction. | Implemented in code; actor enrollment and live Neon check pending |
+| Approval | Verify a signed, expiring, action/resource/payload/policy/key-version-bound approval and consume it once. | `ApprovalVerifier.ts` plus `prepare_governed_execution`; database function rechecks approver status, role, scope, key ID, binding, expiry, and consumed state atomically. | Implemented in code; approval issuance and live Neon transaction pending |
+| Execution | Invoke only the exact connector/action that passed the preceding gates. | `ConnectorManager.executeGoverned` records intent before connector invocation and outcome afterward; ordinary `execute` rechecks connector identity after policy evaluation. | Governed code path implemented; default coordinator is not configured and mutation switch remains false |
 | Evidence | Persist decision, identity, approval, execution result, and integrity metadata to shared durable storage. | Current trace/event history is process-local diagnostics, not an audit ledger. | Open |
 
 ## Hard mutation boundary
