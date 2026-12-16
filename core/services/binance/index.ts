@@ -3,13 +3,12 @@ import type { Service } from "@/core/interfaces/service";
 export class BinanceService implements Service {
   name = "binance";
 
-  async execute(action: string, payload?: unknown) {
-    // This service is currently a stub. Never log caller-controlled payloads.
+  async execute(action: string, _payload?: unknown) {
     return {
-      success: true,
+      success: false,
       service: this.name,
       action,
-      payload,
+      error: "Binance integration is not implemented.",
     };
   }
 }
