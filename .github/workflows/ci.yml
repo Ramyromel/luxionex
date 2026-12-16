@@ -12,8 +12,10 @@ on:
 permissions:
   contents: read
 
+# Use the source branch name for both push and pull_request events so the same
+# commit does not consume two concurrent verification jobs.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
