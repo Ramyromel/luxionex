@@ -16,6 +16,13 @@ const MAX_ENTRIES = 100;
 const MIN_API_TOKEN_LENGTH = 32;
 const traceBuffer: TraceEntry[] = [];
 
+function json(body: unknown, init?: ResponseInit): Response {
+  const headers = new Headers(init?.headers);
+  headers.set("Cache-Control", "no-store, max-age=0");
+  headers.set("Vary", "Authorization");
+  return Response.json(body, { ...init, headers });
+}
+
 function authorized(req: Request): boolean {
   const token = process.env.LUXIONEX_API_TOKEN ?? "";
   return (
@@ -30,30 +37,30 @@ function apiConfigured(): boolean {
 
 export async function POST(req: Request) {
   if (!apiConfigured()) {
-    return Response.json({ error: "Trace API is not configured." }, { status: 503 });
+    return json({ error: "Trace API is not configured." }, { status: 503 });
   }
   if (!authorized(req)) {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
+    return json({ error: "Unauthorized." }, { status: 401 });
   }
 
   const contentType = req.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") {
-    return Response.json({ error: "Content-Type must be application/json." }, { status: 415 });
+    return json({ error: "Content-Type must be application/json." }, { status: 415 });
   }
 
   const contentLength = req.headers.get("content-length");
   if (contentLength !== null) {
     if (!/^\d+$/.test(contentLength)) {
-      return Response.json({ error: "Invalid Content-Length." }, { status: 400 });
+      return json({ error: "Invalid Content-Length." }, { status: 400 });
     }
     if (Number(contentLength) > MAX_BODY_BYTES) {
-      return Response.json({ error: "Request body too large." }, { status: 413 });
+      return json({ error: "Request body too large." }, { status: 413 });
     }
   }
 
   const bounded = await readBoundedText(req, MAX_BODY_BYTES);
   if (!bounded.ok) {
-    return Response.json(
+    return json(
       { error: bounded.reason === "too_large" ? "Request body too large." : "Invalid request body." },
       { status: bounded.reason === "too_large" ? 413 : 400 }
     );
@@ -63,11 +70,11 @@ export async function POST(req: Request) {
   try {
     data = JSON.parse(bounded.text);
   } catch {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
-    return Response.json({ error: "Invalid trace payload." }, { status: 400 });
+    return json({ error: "Invalid trace payload." }, { status: 400 });
   }
 
   const record = data as Record<string, unknown>;
@@ -80,7 +87,7 @@ export async function POST(req: Request) {
     (record.correlationId !== undefined &&
       (typeof record.correlationId !== "string" || record.correlationId.length > 128))
   ) {
-    return Response.json({ error: "Invalid trace fields." }, { status: 400 });
+    return json({ error: "Invalid trace fields." }, { status: 400 });
   }
 
   const entry: TraceEntry = {
@@ -98,16 +105,16 @@ export async function POST(req: Request) {
     traceBuffer.splice(0, traceBuffer.length - MAX_ENTRIES);
   }
 
-  return Response.json({ ok: true, id: entry.id }, { status: 202 });
+  return json({ ok: true, id: entry.id }, { status: 202 });
 }
 
 export async function GET(req: Request) {
   if (!apiConfigured()) {
-    return Response.json({ error: "Trace API is not configured." }, { status: 503 });
+    return json({ error: "Trace API is not configured." }, { status: 503 });
   }
   if (!authorized(req)) {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
+    return json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  return Response.json(traceBuffer);
+  return json(traceBuffer);
 }
