@@ -14,7 +14,7 @@ Why PostgreSQL rather than process memory, JSON files, or object storage:
 - Relational constraints support unique approval IDs/nonces, actor references, and request/action binding.
 - Neon provides managed PostgreSQL and a serverless HTTP driver suitable for Next.js/Vercel Functions.
 
-The runtime adapter uses `@neondatabase/serverless` and the pooled `DATABASE_URL`. Keep an unpooled/direct connection for controlled schema migrations only. Never expose either connection string to client code.
+The intended runtime adapter is the official `@neondatabase/serverless` driver, injected into `createNeonGovernanceCoordinator`. The driver dependency and Vercel database integration are not installed in this branch because no database integration is currently connected. Keep the pooled `DATABASE_URL` for Function traffic and a separate unpooled/direct connection for controlled schema migrations only. Never expose either connection string to client code.
 
 ## Execution contract
 
@@ -51,15 +51,16 @@ Each ledger row stores the prior hash and a SHA-256 hash over the prior hash plu
 1. Provision a Neon PostgreSQL project through the Vercel Marketplace integration or the Neon console.
 2. Connect it to the LUXIONEX Vercel project and set `DATABASE_URL` for Preview and Production as encrypted server-side environment variables. Prefer the pooled connection string for Function traffic.
 3. Keep migration credentials separate from the runtime role; do not use a database owner connection string as the public application runtime credential.
-4. Apply `docs/engineering/migrations/001-governance-ledger.sql` using a controlled migration identity.
-5. Create and grant a dedicated runtime database role with only the required SELECT/INSERT/UPDATE privileges and EXECUTE on the two governance functions. Keep actor enrollment and approval creation outside this role.
-6. Verify schema version, database connectivity, append/verify round-trip, concurrency, replay rejection, and backup/restore before considering any mutation activation.
+4. Add and lock `@neondatabase/serverless`, wire its query interface into `createNeonGovernanceCoordinator`, and pass the coordinator to the server-side ConnectorManager. This is a required integration task, not currently active.
+5. Apply `docs/engineering/migrations/001-governance-ledger.sql` using a controlled migration identity.
+6. Create and grant a dedicated runtime database role with only the required SELECT/INSERT/UPDATE privileges and EXECUTE on the two governance functions. Keep actor enrollment and approval creation outside this role.
+7. Verify schema version, database connectivity, append/verify round-trip, concurrency, replay rejection, and backup/restore before considering any mutation activation.
 
 ## Current release guard
 
 `MUTATION_EXECUTION_ENABLED` remains the immutable literal `false`. `github.createIssue` is registered as a mutating capability for policy and test coverage but cannot pass the release gate. The ordinary `execute()` path continues to use the central policy engine; the governed path requires a configured Neon coordinator.
 
-No migration is automatically applied at application startup. Missing `DATABASE_URL` or missing schema is a hard failure, not a memory fallback.
+No migration is automatically applied at application startup. The current default ConnectorManager has no coordinator injected and rejects governed writes with `GOVERNANCE_NOT_CONFIGURED`. Missing `DATABASE_URL` or missing schema must remain a hard failure, not a memory fallback.
 
 ## Verification boundary
 
