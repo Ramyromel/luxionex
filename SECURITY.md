@@ -64,3 +64,21 @@ The trace buffer is process-local and ephemeral; it is not a durable audit
 ledger. The Binance service currently remains a stub and must not be treated
 as a production market-data or trading integration. These controls do not
 constitute an independent security audit or penetration test.
+
+
+## Additional production controls
+
+- API responses use `Cache-Control: no-store` and vary on Authorization.
+- Vercel Firewall on the primary `luxionex` project limits requests under
+  `/api/` to 20 requests per minute per client IP (fixed window; excess
+  requests are denied).
+- GitHub and OpenAI provider requests have bounded client timeouts.
+- Server-only configuration modules are guarded with Next.js `server-only`.
+- Application logs redact common credential fields and retain a bounded
+  in-memory window. User prompts and task payloads are not logged by the
+  planner or task bus.
+- Event and trace history retains metadata only, not request/provider payloads.
+
+The Vercel Firewall rule is a platform control, not a substitute for API
+authentication. The API bearer token is a machine-to-machine credential; it is
+not a per-user identity system and must never be exposed in browser code.
