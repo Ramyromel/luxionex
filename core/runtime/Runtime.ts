@@ -43,6 +43,7 @@ function validStep(step: unknown): step is PlanStep {
     /^[a-z][a-z0-9_-]{0,63}$/.test(record.connector) &&
     typeof record.action === "string" &&
     /^[a-z][a-z0-9_-]{0,63}$/.test(record.action) &&
+    !("dependsOn" in record) &&
     record.type === `${record.connector}.${record.action}`
   );
 }
