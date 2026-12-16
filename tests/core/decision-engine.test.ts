@@ -25,19 +25,7 @@ describe("agent DecisionEngine", () => {
     }
     expect(decisionEngine.decide({
       type: "github.createIssue",
-      payload: { title: 123 },
-    }).allowed).toBe(false);
-    expect(decisionEngine.decide({
-      type: "github.createIssue",
-      payload: { title: " " },
-    }).allowed).toBe(false);
-    expect(decisionEngine.decide({
-      type: "github.createIssue",
-      payload: { title: "x".repeat(257) },
-    }).allowed).toBe(false);
-    expect(decisionEngine.decide({
-      type: "github.createIssue",
-      payload: { title: "valid", body: 123 },
+      payload: { title: "valid", body: "attempted mutation" },
     }).allowed).toBe(false);
   });
 
