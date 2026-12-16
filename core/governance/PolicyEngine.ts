@@ -79,8 +79,8 @@ export class PolicyEngine {
 
     const action = getActionDefinition(input.connector, input.action);
     if (!action) return { allow: false, reason: "ACTION_NOT_REGISTERED" };
-    if (!action.enabled) return { allow: false, action, reason: "ACTION_DISABLED" };
-
+    // Mutating capabilities are rejected by the immutable execution gate even
+    // while their registry record is disabled. This keeps the reason explicit.
     // Identity, approval, and durable-evidence gates are mandatory for mutations.
     // The immutable release switch remains false, so no mutating action can pass.
     const mutationGate = evaluateMutationGate(action, {
@@ -91,6 +91,7 @@ export class PolicyEngine {
     if (!mutationGate.allowed) {
       return { allow: false, action, reason: mutationGate.reason };
     }
+    if (!action.enabled) return { allow: false, action, reason: "ACTION_DISABLED" };
 
     const invalidPayload = validatePayload(action.id, input.payload);
     if (invalidPayload) {
