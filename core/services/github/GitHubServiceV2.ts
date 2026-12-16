@@ -99,4 +99,15 @@ export class GitHubServiceV2 implements Service {
 
     const issue = payload as CreateIssuePayload;
 
-    const ...[truncated]
+    const response = await this.getClient().issues.create({
+      owner: this.owner(),
+      repo: this.repo(),
+      title: issue.title,
+      body: issue.body,
+    });
+
+    return response.data;
+  }
+}
+
+export const githubServiceV2 = new GitHubServiceV2();
