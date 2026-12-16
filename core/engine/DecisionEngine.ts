@@ -46,44 +46,6 @@ class DecisionEngine {
       };
     }
 
-    if (input.type === "github.createIssue") {
-      const payload = input.payload;
-      if (!isRecord(payload)) {
-        return {
-          allowed: false,
-          stage: "decision_engine",
-          reason: "Invalid issue payload",
-        };
-      }
-
-      const title = payload.title;
-      const body = payload.body;
-
-      if (
-        typeof title !== "string" ||
-        title.trim().length === 0 ||
-        title.trim().length > 256 ||
-        (body !== undefined &&
-          (typeof body !== "string" || body.length > 10000))
-      ) {
-        return {
-          allowed: false,
-          stage: "decision_engine",
-          reason: "Invalid issue title or body",
-        };
-      }
-
-      return {
-        allowed: true,
-        stage: "route",
-        route: "github.createIssue",
-        payload: {
-          title: title.trim(),
-          ...(typeof body === "string" ? { body } : {}),
-        },
-      };
-    }
-
     return {
       allowed: false,
       stage: "decision_engine",
