@@ -1,4 +1,5 @@
 import { isAuthorizedBearer } from "@/core/security/api-auth";
+import { readBoundedText } from "@/core/security/bounded-request";
 
 export const runtime = "nodejs";
 
@@ -23,8 +24,12 @@ function authorized(req: Request): boolean {
   );
 }
 
+function apiConfigured(): boolean {
+  return (process.env.LUXIONEX_API_TOKEN ?? "").length >= MIN_API_TOKEN_LENGTH;
+}
+
 export async function POST(req: Request) {
-  if (!process.env.LUXIONEX_API_TOKEN || process.env.LUXIONEX_API_TOKEN.length < MIN_API_TOKEN_LENGTH) {
+  if (!apiConfigured()) {
     return Response.json({ error: "Trace API is not configured." }, { status: 503 });
   }
   if (!authorized(req)) {
@@ -46,19 +51,17 @@ export async function POST(req: Request) {
     }
   }
 
-  let rawBody: string;
-  try {
-    rawBody = await req.text();
-  } catch {
-    return Response.json({ error: "Unable to read request body." }, { status: 400 });
-  }
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return Response.json({ error: "Request body too large." }, { status: 413 });
+  const bounded = await readBoundedText(req, MAX_BODY_BYTES);
+  if (!bounded.ok) {
+    return Response.json(
+      { error: bounded.reason === "too_large" ? "Request body too large." : "Invalid request body." },
+      { status: bounded.reason === "too_large" ? 413 : 400 }
+    );
   }
 
   let data: unknown;
   try {
-    data = JSON.parse(rawBody);
+    data = JSON.parse(bounded.text);
   } catch {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }
@@ -99,7 +102,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  if (!process.env.LUXIONEX_API_TOKEN || process.env.LUXIONEX_API_TOKEN.length < MIN_API_TOKEN_LENGTH) {
+  if (!apiConfigured()) {
     return Response.json({ error: "Trace API is not configured." }, { status: 503 });
   }
   if (!authorized(req)) {
