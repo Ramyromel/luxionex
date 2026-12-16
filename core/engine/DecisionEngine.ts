@@ -1,18 +1,21 @@
+import { getApiActionDefinition } from "@/core/governance/ActionRegistry";
+import { policyEngine } from "@/core/governance/PolicyEngine";
+
 export type DecisionInput = {
   type: string;
   payload?: unknown;
 };
 
-type Decision =
+export type Decision =
   | {
       allowed: false;
-      stage: "decision_engine";
+      stage: "decision_engine" | "policy";
       reason: string;
     }
   | {
       allowed: true;
       stage: "route";
-      route: "github.repo";
+      route: string;
     };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,26 +32,33 @@ class DecisionEngine {
       };
     }
 
-    if (input.type === "github.repo") {
-      if (input.payload !== undefined && input.payload !== null) {
-        return {
-          allowed: false,
-          stage: "decision_engine",
-          reason: "This action does not accept a payload",
-        };
-      }
-
+    const definition = getApiActionDefinition(input.type);
+    if (!definition) {
       return {
-        allowed: true,
-        stage: "route",
-        route: "github.repo",
+        allowed: false,
+        stage: "decision_engine",
+        reason: "Unknown or non-API action",
+      };
+    }
+
+    const policy = policyEngine.evaluate({
+      connector: definition.connector,
+      action: definition.action,
+      payload: input.payload,
+    });
+
+    if (!policy.allow) {
+      return {
+        allowed: false,
+        stage: "policy",
+        reason: policy.reason,
       };
     }
 
     return {
-      allowed: false,
-      stage: "decision_engine",
-      reason: "Unknown or disallowed operation",
+      allowed: true,
+      stage: "route",
+      route: definition.id,
     };
   }
 }
