@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await executiveAgent.execute(decision.route, decision.payload);
+    const result = await executiveAgent.execute(decision.route);
     return json({ decision, result });
   } catch {
     return json(
