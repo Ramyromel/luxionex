@@ -12,8 +12,7 @@ type Decision =
   | {
       allowed: true;
       stage: "route";
-      route: "github.repo" | "github.createIssue";
-      payload?: { title: string; body?: string };
+      route: "github.repo";
     };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
