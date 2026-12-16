@@ -43,7 +43,7 @@ export async function POST(req: Request) {
 
   const contentLength = req.headers.get("content-length");
   if (contentLength !== null) {
-    if (!/^\\d+$/.test(contentLength)) {
+    if (!/^\d+$/.test(contentLength)) {
       return Response.json({ error: "Invalid Content-Length." }, { status: 400 });
     }
     if (Number(contentLength) > MAX_BODY_BYTES) {
