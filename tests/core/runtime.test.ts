@@ -87,6 +87,22 @@ describe("Runtime", () => {
     }
   });
 
+  it("does not report success when a connector returns a structured failure", async () => {
+    const failingConnector: Connector = {
+      name: "github",
+      execute: async () => ({ ok: false, error: "denied" }),
+    };
+    connectorRegistry.register(failingConnector);
+
+    try {
+      const result = await new Runtime().run({ goal: "list github issues" });
+      expect(result.success).toBe(false);
+      expect(result.results[0]).toMatchObject({ ok: false });
+    } finally {
+      connectorRegistry.register(mockConnector);
+    }
+  });
+
   it("returns idle status after execution", async () => {
     const rt = new Runtime();
     await rt.run({ goal: "list github issues" });
