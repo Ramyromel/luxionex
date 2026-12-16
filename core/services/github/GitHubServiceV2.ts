@@ -22,7 +22,8 @@ export class GitHubServiceV2 implements Service {
     switch (action) {
       case "repo": return this.getRepository();
       case "issues": return this.listIssues();
-      case "createIssue": return this.createIssue(payload);
+      case "createIssue":
+        return { success: false, error: "GitHub mutations are disabled until signed approvals are integrated." };
       default: return { success: false, error: "Unknown GitHub action." };
     }
   }
@@ -57,28 +58,6 @@ export class GitHubServiceV2 implements Service {
     return response.data;
   }
 
-  private async createIssue(payload?: unknown) {
-    if (!isRecord(payload)) return { success: false, error: "Invalid payload" };
-    const title = payload.title;
-    const body = payload.body;
-
-    if (
-      typeof title !== "string" ||
-      title.trim().length === 0 ||
-      title.trim().length > 256 ||
-      (body !== undefined && (typeof body !== "string" || body.length > 10000))
-    ) {
-      return { success: false, error: "Invalid issue title or body" };
-    }
-
-    const response = await this.getClient().issues.create({
-      owner: this.owner(),
-      repo: this.repo(),
-      title: title.trim(),
-      ...(typeof body === "string" ? { body } : {}),
-    });
-    return response.data;
-  }
 }
 
 export const githubServiceV2 = new GitHubServiceV2();
