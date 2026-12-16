@@ -1,3 +1,4 @@
+import "server-only";
 import OpenAI from "openai";
 import type { Connector } from "@/core/interfaces/connector";
 import { connectorRegistry } from "@/core/registry/connectors";
@@ -19,7 +20,7 @@ class OpenAIConnector implements Connector {
       if (!env.openai.apiKey) {
         throw new Error("OPENAI_API_KEY is not configured.");
       }
-      this.client = new OpenAI({ apiKey: env.openai.apiKey });
+      this.client = new OpenAI({ apiKey: env.openai.apiKey, timeout: 15000, maxRetries: 1 });
     }
     return this.client;
   }
