@@ -28,6 +28,7 @@ type ActorRow = {
 type ApprovalRow = {
   approval_id: string;
   approver_actor_id: string;
+  approver_key_id: string;
   request_id: string;
   action_id: string;
   resource: string;
@@ -101,13 +102,14 @@ export class NeonGovernanceStore implements GovernanceStore {
 
   async getApproval(approvalId: string): Promise<ApprovalRecord | null> {
     const rows = await this.sql.query<ApprovalRow>(
-      "SELECT approval_id, approver_actor_id, request_id, action_id, resource, payload_digest, policy_version, nonce, expires_at, signature, consumed_at FROM governance_approvals WHERE approval_id = $1 LIMIT 1",
+      "SELECT approval_id, approver_actor_id, approver_key_id, request_id, action_id, resource, payload_digest, policy_version, nonce, expires_at, signature, consumed_at FROM governance_approvals WHERE approval_id = $1 LIMIT 1",
       [approvalId]
     );
     const row = rows[0];
     return row ? {
       approvalId: row.approval_id,
       approverActorId: row.approver_actor_id,
+      approverKeyId: row.approver_key_id,
       requestId: row.request_id,
       actionId: row.action_id,
       resource: row.resource,
@@ -144,9 +146,10 @@ export class NeonGovernanceStore implements GovernanceStore {
 
     const rows = prepare
       ? await this.sql.query<IdRow>(
-          "SELECT prepare_governed_execution($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) AS evidence_id",
+          "SELECT prepare_governed_execution($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) AS evidence_id",
           [
             prepare.actorId,
+            prepare.identityKeyId,
             prepare.identityNonce,
             prepare.request.requestId,
             prepare.approvalId,
@@ -154,6 +157,7 @@ export class NeonGovernanceStore implements GovernanceStore {
             prepare.request.resource,
             prepare.payloadDigest,
             prepare.request.policyVersion,
+            prepare.approverKeyId,
             evidenceId,
             previousHash,
             entryHash,
