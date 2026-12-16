@@ -71,6 +71,18 @@ const definitions = [
     controlIds: ["LUX-CTRL-ACT-004"],
   },
   {
+    id: "github.createIssue",
+    connector: "github",
+    action: "createIssue",
+    enabled: false,
+    apiExposed: false,
+    executionMode: "mutating",
+    requiresIdentity: true,
+    requiresApproval: true,
+    requiresDurableEvidence: true,
+    controlIds: ["LUX-CTRL-MUT-001", "LUX-CTRL-IDN-001", "LUX-CTRL-APR-001", "LUX-CTRL-EVD-001"],
+  },
+  {
     id: "binance.ticker",
     connector: "binance",
     action: "ticker",
