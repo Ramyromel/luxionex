@@ -14,7 +14,7 @@ export class GitHubServiceV2 implements Service {
     if (this.client) return this.client;
     const token = process.env.GITHUB_TOKEN;
     if (!token) throw new Error("GITHUB_TOKEN is not configured.");
-    this.client = new Octokit({ auth: token });
+    this.client = new Octokit({ auth: token, request: { timeout: 10000 } });
     return this.client;
   }
 
