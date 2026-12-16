@@ -1,22 +1,8 @@
+import { createAgentHandler } from "@/core/api/agentHandler";
+import { notImplementedExecutor } from "@/core/api/agentExecutor";
 import { decisionEngine } from "@/core/engine/DecisionEngine";
-import { executiveAgent } from "@/core/agents/executive";
 
-export async function POST(req: Request) {
-  const body = await req.json();
-
-  const decision = decisionEngine.decide(body);
-
-  if (!decision.allowed) {
-    return Response.json(decision);
-  }
-
-  const result = await executiveAgent.execute(
-    decision.route,
-    body.payload
-  );
-
-  return Response.json({
-    decision,
-    result,
-  });
-}
+export const POST = createAgentHandler({
+  decide: (input) => decisionEngine.decide(input),
+  execute: async () => notImplementedExecutor(),
+});
