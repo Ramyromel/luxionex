@@ -5,14 +5,18 @@ export type BoundedBodyResult =
 export const MAX_BODY_BYTES = 64 * 1024;
 
 /**
- * Reads a request stream incrementally and never retains more than maxBytes
- * of decoded request content. Content-Length is only an early-rejection hint;
- * the streamed byte count is authoritative.
+ * Reads incrementally. The streamed byte count is authoritative; Content-Length
+ * is only an optional early-rejection hint. The function never retains more
+ * than maxBytes of decoded body text.
  */
 export async function readBoundedBody(
   request: Request,
   maxBytes = MAX_BODY_BYTES,
 ): Promise<BoundedBodyResult> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new RangeError("maxBytes must be a non-negative safe integer");
+  }
+
   const declaredLength = request.headers.get("content-length");
   if (declaredLength !== null) {
     const parsedLength = Number(declaredLength);
@@ -21,19 +25,12 @@ export async function readBoundedBody(
     }
   }
 
-  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
-    throw new RangeError("maxBytes must be a non-negative safe integer");
-  }
-
-  if (!request.body) {
-    return { ok: true, text: "" };
-  }
+  if (!request.body) return { ok: true, text: "" };
 
   const reader = request.body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let bytesRead = 0;
   let text = "";
-  let cancelled = false;
 
   try {
     while (true) {
@@ -41,33 +38,40 @@ export async function readBoundedBody(
       if (done) break;
 
       if (value.byteLength > maxBytes - bytesRead) {
-        cancelled = true;
         try {
           await reader.cancel("Request body exceeds configured limit");
         } catch {
-          // The size rejection remains authoritative if cancellation races a stream error.
+          // Preserve the deterministic size rejection if cancellation races.
         }
         return { ok: false, status: 413, error: "BODY_TOO_LARGE" };
       }
 
       bytesRead += value.byteLength;
-      text += decoder.decode(value, { stream: true });
+      try {
+        text += decoder.decode(value, { stream: true });
+      } catch {
+        try {
+          await reader.cancel("Request body is not valid UTF-8");
+        } catch {
+          // The decoding failure remains authoritative.
+        }
+        return { ok: false, status: 400, error: "INVALID_UTF8" };
+      }
     }
 
-    text += decoder.decode();
-    return { ok: true, text };
-  } catch (error) {
-    if (error instanceof TypeError) {
+    try {
+      text += decoder.decode();
+    } catch {
       return { ok: false, status: 400, error: "INVALID_UTF8" };
     }
+    return { ok: true, text };
+  } catch {
     return { ok: false, status: 400, error: "BODY_READ_FAILED" };
   } finally {
-    if (!cancelled) {
-      try {
-        reader.releaseLock();
-      } catch {
-        // A completed/errored reader may already have released its lock.
-      }
+    try {
+      reader.releaseLock();
+    } catch {
+      // A stream implementation may already have released the lock.
     }
   }
 }
