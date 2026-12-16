@@ -7,7 +7,6 @@ import { getActionDefinition } from "@/core/governance/ActionRegistry";
 import type { ExecutionAuthorization, GovernanceRequest } from "@/core/governance/GovernanceTypes";
 import type { GovernanceCoordinator, PreparedExecution } from "@/core/governance/GovernanceCoordinator";
 import { canonicalJson } from "@/core/governance/Canonical";
-import { getGovernanceCoordinator } from "@/core/governance/NeonClient";
 
 const log = logger.child("ConnectorManager");
 
@@ -39,12 +38,9 @@ export class ConnectorManager {
     if (!definition || definition.executionMode !== "mutating" || !definition.enabled) {
       return { ok: false, error: "Mutating action is not enabled in the registry." };
     }
-    let coordinator: GovernanceCoordinator;
-    try {
-      coordinator = this.governanceCoordinator ?? getGovernanceCoordinator();
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "GOVERNANCE_STORAGE_UNAVAILABLE";
-      return { ok: false, error: "Governance storage is unavailable.", reason };
+    const coordinator = this.governanceCoordinator;
+    if (!coordinator) {
+      return { ok: false, error: "Governance coordinator is not configured.", reason: "GOVERNANCE_NOT_CONFIGURED" };
     }
     if (request.actionId !== definition.id || canonicalJson(request.payload) !== canonicalJson(payload)) {
       return { ok: false, error: "Governance request does not match connector payload.", reason: "GOVERNANCE_REQUEST_MISMATCH" };
