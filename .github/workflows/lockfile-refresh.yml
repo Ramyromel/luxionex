@@ -37,4 +37,6 @@ jobs:
             exit 0
           fi
           git commit -m "build: refresh lockfile for lint tooling"
+          git fetch origin fix/governance-portal-conflicts
+          git rebase origin/fix/governance-portal-conflicts
           git push origin HEAD:fix/governance-portal-conflicts
