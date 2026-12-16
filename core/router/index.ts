@@ -1,5 +1,4 @@
-import { connectorRegistry } from "@/core/registry/connectors";
-import { decisionEngine } from "@/core/decision/DecisionEngine";
+import { connectorManager } from "@/core/manager/ConnectorManager";
 
 class Router {
   async dispatch(type: string, payload?: unknown) {
@@ -14,18 +13,7 @@ class Router {
     }
 
     const [, connector, action] = match;
-    const decision = await decisionEngine.evaluate({ connector, action, payload });
-
-    if (!decision.allow) {
-      return { ok: false, stage: "decision", reason: decision.reason };
-    }
-
-    const target = connectorRegistry.get(connector);
-    if (!target) {
-      return { ok: false, stage: "router", reason: "Connector not found" };
-    }
-
-    return target.execute(action, payload);
+    return connectorManager.execute(connector, action, payload);
   }
 }
 
