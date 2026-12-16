@@ -3,10 +3,16 @@ import { connectorRegistry } from "@/core/registry/connectors";
 import type { Connector } from "@/core/interfaces/connector";
 import { decisionEngine } from "@/core/decision/DecisionEngine";
 import { logger } from "@/core/logger";
+import { getActionDefinition } from "@/core/governance/ActionRegistry";
+import type { ExecutionAuthorization, GovernanceRequest } from "@/core/governance/GovernanceTypes";
+import type { GovernanceCoordinator } from "@/core/governance/GovernanceCoordinator";
+import { canonicalJson } from "@/core/governance/Canonical";
 
 const log = logger.child("ConnectorManager");
 
 export class ConnectorManager {
+  constructor(private readonly governanceCoordinator?: GovernanceCoordinator) {}
+
   register(connector: Connector) {
     connectorRegistry.register(connector);
     log.info("Connector registered", { connector: connector.name });
@@ -18,6 +24,74 @@ export class ConnectorManager {
 
   list(): string[] {
     return connectorRegistry.list();
+  }
+
+  async executeGoverned(
+    connectorName: string,
+    actionName: string,
+    payload: unknown,
+    request: GovernanceRequest,
+    authorization: ExecutionAuthorization,
+    expectedConnector?: Connector
+  ): Promise<unknown> {
+    const definition = getActionDefinition(connectorName, actionName);
+    if (!definition || definition.executionMode !== "mutating" || !definition.enabled) {
+      return { ok: false, error: "Mutating action is not enabled in the registry." };
+    }
+    if (!this.governanceCoordinator) {
+      return { ok: false, error: "Governance coordinator is not configured.", reason: "GOVERNANCE_NOT_CONFIGURED" };
+    }
+    if (request.actionId !== definition.id || canonicalJson(request.payload) !== canonicalJson(payload)) {
+      return { ok: false, error: "Governance request does not match connector payload.", reason: "GOVERNANCE_REQUEST_MISMATCH" };
+    }
+
+    const connector = this.get(connectorName);
+    if (!connector) return { ok: false, error: "Connector not found." };
+    if (expectedConnector && connector !== expectedConnector) {
+      return { ok: false, error: "Connector changed after preflight.", reason: "CONNECTOR_INSTANCE_CHANGED" };
+    }
+
+    let prepared;
+    try {
+      prepared = await this.governanceCoordinator.prepare(definition, request, authorization);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "GOVERNANCE_DENIED";
+      log.warn("Governed connector operation denied", { connector: connectorName, action: actionName, reason });
+      return { ok: false, error: "Governance authorization denied.", reason };
+    }
+
+    let result: unknown;
+    try {
+      result = await connector.execute(actionName, payload);
+    } catch (error) {
+      const errorCode = error instanceof Error ? error.name : "UnknownError";
+      try {
+        await this.governanceCoordinator.recordOutcome(prepared, "indeterminate", undefined, errorCode);
+      } catch {
+        log.error("Execution outcome evidence unavailable after connector error", { connector: connectorName, action: actionName });
+      }
+      return { ok: false, error: "Connector execution outcome is indeterminate.", status: "indeterminate" };
+    }
+
+    const failed = result === null || result === undefined ||
+      (typeof result === "object" && !Array.isArray(result) &&
+        ((result as Record<string, unknown>).ok === false ||
+         (result as Record<string, unknown>).success === false));
+
+    try {
+      await this.governanceCoordinator.recordOutcome(
+        prepared,
+        failed ? "failed" : "succeeded",
+        result,
+        failed ? "CONNECTOR_REPORTED_FAILURE" : undefined
+      );
+    } catch {
+      // The connector may already have changed remote state. Never retry it here.
+      log.error("Execution outcome evidence unavailable after connector completion", { connector: connectorName, action: actionName });
+      return { ok: false, error: "Execution outcome evidence could not be persisted.", status: "indeterminate" };
+    }
+
+    return failed ? { ok: false, result } : { ok: true, result };
   }
 
   async execute(
