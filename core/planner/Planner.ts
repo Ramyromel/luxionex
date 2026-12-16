@@ -69,7 +69,7 @@ export class Planner {
         type: "github.issues",
         connector: "github",
         action: "issues",
-        payload: context,
+        payload: undefined,
       }];
     }
 
@@ -89,7 +89,10 @@ export class Planner {
         type: "openai.chat",
         connector: "openai",
         action: "chat",
-        payload: { message: goal, ...context },
+        payload: {
+          ...(typeof context?.model === "string" ? { model: context.model } : {}),
+          message: goal,
+        },
       }];
     }
 
