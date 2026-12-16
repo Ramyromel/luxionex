@@ -1,92 +1,54 @@
-Security Policy
+# Security Policy
 
-Supported Versions
+## Project status
 
-The following versions are currently supported with security updates.
+LUXIONEX is under active development and is not currently represented as
+production-ready or independently security-audited. Do not rely on this
+repository as a certified security product.
 
-Version| Supported
-main| ✅
-latest release| ✅
-older releases| ❌
+## Reporting a vulnerability
 
----
+Please report suspected vulnerabilities privately through GitHub's
+**Report a vulnerability** feature (Security Advisories) for this repository,
+if enabled.
 
-Reporting a Vulnerability
+If private reporting is unavailable, contact the repository owner through
+the contact method published on the owner's GitHub profile. Do not publish
+exploit details, credentials, private keys, access tokens, or sensitive
+personal data in a public issue.
 
-If you discover a security vulnerability, please do not create a public GitHub issue.
+A useful report includes:
+- Affected commit, branch, version, or file path.
+- Preconditions and a clear reproduction procedure.
+- Expected behavior and observed behavior.
+- Security impact and realistic attacker capabilities.
+- Logs or a minimal proof of concept, with secrets and personal data removed.
 
-Instead, report it privately by using one of the following methods:
+## Response and disclosure
 
-- GitHub Security Advisories (preferred)
-- Private security contact (if available)
+Reports will be reviewed as project capacity permits. Acknowledgement,
+severity assessment, remediation, and disclosure timelines are not
+guaranteed. Please coordinate public disclosure with the repository owner
+and allow reasonable time for investigation.
 
-Please include:
+## Scope
 
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- A proof of concept (if applicable)
-- Suggested mitigation (optional)
+This policy covers original LUXIONEX code and project materials maintained
+in this repository. Third-party dependencies and services remain subject to
+their respective security processes and policies.
 
----
+A component being present in the repository does not mean that it is
+supported, deployed, or secure. Report only issues that can be tied to
+specific repository behavior or a documented deployment.
 
-Response Process
+## Safe testing
 
-After receiving a report we will:
+Do not access, modify, disrupt, or exfiltrate data belonging to other people.
+Do not perform denial-of-service testing, social engineering, or testing
+against systems without authorization. Use isolated test environments and
+test data.
 
-1. Confirm receipt within 72 hours.
-2. Reproduce and validate the issue.
-3. Assess severity and impact.
-4. Develop and test a fix.
-5. Publish a security advisory after the fix is available.
+## Intellectual property
 
----
-
-Scope
-
-This policy applies to:
-
-- Core platform
-- AI execution engine
-- Connectors
-- Agent framework
-- Security layer
-- Registry system
-- Routing engine
-- Decision engine
-
-Third-party dependencies are handled according to their respective maintainers.
-
----
-
-Responsible Disclosure
-
-Please allow sufficient time to investigate and resolve reported vulnerabilities before making them public.
-
-We appreciate responsible disclosure and collaboration from the security community.
-
----
-
-License
-
-This security policy applies to all components contained in this repository unless otherwise specified.# Security Policy
-
-## Supported Versions
-
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
-
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+This security policy does not grant permission to use, copy, modify, or
+redistribute proprietary LUXIONEX materials. See [LICENSE](LICENSE).
