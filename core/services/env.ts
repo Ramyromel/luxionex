@@ -1,6 +1,10 @@
 export const env = {
   appName: process.env.NEXT_PUBLIC_APP_NAME ?? "Luxionex",
 
+  security: {
+    apiToken: process.env.LUXIONEX_API_TOKEN ?? "",
+  },
+
   openai: {
     apiKey: process.env.OPENAI_API_KEY ?? "",
   },
