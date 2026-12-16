@@ -1,3 +1,4 @@
+# CI is intentionally branch-scoped while the governance portal repair is validated.
 name: CI
 
 on:
