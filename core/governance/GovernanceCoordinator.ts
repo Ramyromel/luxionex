@@ -8,6 +8,7 @@ import type {
 } from "@/core/governance/GovernanceTypes";
 import type { ActionDefinition } from "@/core/governance/ActionRegistry";
 import { MUTATION_EXECUTION_ENABLED } from "@/core/governance/MutationGate";
+import { policyEngine } from "@/core/governance/PolicyEngine";
 
 export type PreparedExecution = Readonly<{
   request: GovernanceRequest;
@@ -45,6 +46,15 @@ export class GovernanceCoordinator {
       request.policyVersion.length > 64
     ) {
       throw new Error("GOVERNANCE_REQUEST_MISMATCH");
+    }
+
+    const policy = policyEngine.evaluateForGovernance({
+      connector: action.connector,
+      action: action.action,
+      payload: request.payload,
+    });
+    if (!policy.allow) {
+      throw new Error(policy.reason);
     }
 
     const payloadDigest = sha256(canonicalJson(request.payload));
