@@ -1,0 +1,100 @@
+import { canonicalJson, sha256 } from "@/core/governance/Canonical";
+import { IdentityVerifier } from "@/core/governance/IdentityVerifier";
+import { ApprovalVerifier } from "@/core/governance/ApprovalVerifier";
+import type {
+  ExecutionAuthorization,
+  GovernanceRequest,
+  GovernanceStore,
+} from "@/core/governance/GovernanceTypes";
+import type { ActionDefinition } from "@/core/governance/ActionRegistry";
+import { MUTATION_EXECUTION_ENABLED } from "@/core/governance/MutationGate";
+
+export type PreparedExecution = Readonly<{
+  request: GovernanceRequest;
+  actorId: string;
+  payloadDigest: string;
+  intentEvidenceId: string;
+}>;
+
+export class GovernanceCoordinator {
+  private readonly identityVerifier: IdentityVerifier;
+  private readonly approvalVerifier: ApprovalVerifier;
+
+  constructor(private readonly store: GovernanceStore) {
+    this.identityVerifier = new IdentityVerifier(store);
+    this.approvalVerifier = new ApprovalVerifier(store);
+  }
+
+  async prepare(
+    action: ActionDefinition,
+    request: GovernanceRequest,
+    authorization: ExecutionAuthorization
+  ): Promise<PreparedExecution> {
+    if (action.executionMode !== "mutating" || !action.enabled) {
+      throw new Error("ACTION_NOT_MUTATING_AND_ENABLED");
+    }
+    if (!MUTATION_EXECUTION_ENABLED) {
+      throw new Error("MUTATING_EXECUTION_DISABLED");
+    }
+    if (
+      action.id !== request.actionId ||
+      !request.requestId ||
+      !request.resource ||
+      !request.policyVersion
+    ) {
+      throw new Error("GOVERNANCE_REQUEST_MISMATCH");
+    }
+
+    const payloadDigest = sha256(canonicalJson(request.payload));
+    const identity = await this.identityVerifier.verify(
+      authorization.identity,
+      request,
+      payloadDigest
+    );
+    await this.approvalVerifier.verify(
+      authorization.approval.approvalId,
+      request,
+      payloadDigest
+    );
+
+    // The store consumes the identity nonce and approval and appends the
+    // execution-intent evidence in one database transaction.
+    const prepared = await this.store.prepareExecution({
+      request,
+      actorId: identity.actor.actorId,
+      identityNonce: identity.nonce,
+      approvalId: authorization.approval.approvalId,
+      payloadDigest,
+    });
+
+    return {
+      request,
+      actorId: identity.actor.actorId,
+      payloadDigest,
+      intentEvidenceId: prepared.evidenceId,
+    };
+  }
+
+  async recordOutcome(
+    prepared: PreparedExecution,
+    outcome: "succeeded" | "failed" | "indeterminate",
+    result?: unknown,
+    errorCode?: string
+  ): Promise<{ evidenceId: string }> {
+    const resultDigest = result === undefined
+      ? undefined
+      : sha256(canonicalJson(result));
+
+    return this.store.appendOutcome({
+      requestId: prepared.request.requestId,
+      actorId: prepared.actorId,
+      actionId: prepared.request.actionId,
+      resource: prepared.request.resource,
+      payloadDigest: prepared.payloadDigest,
+      intentEvidenceId: prepared.intentEvidenceId,
+      outcome,
+      ...(resultDigest ? { resultDigest } : {}),
+      ...(errorCode ? { errorCode } : {}),
+    });
+  }
+}
