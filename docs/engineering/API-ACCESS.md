@@ -25,7 +25,7 @@ Both routes use the shared incremental reader in `core/api/readBoundedBody.ts`.
 
 The Decision Engine is default-deny. Only `github.repo` is currently allowlisted as a route identifier. Mutating actions, including `github.createIssue`, and unknown route identifiers are rejected.
 
-An allow decision does not imply that an operation is executed. The API executor is deliberately disabled and returns HTTP 501 with `executed: false`. A future executor response is not treated as success unless it explicitly returns `executed: true`; unconfirmed responses return HTTP 502. No external connector is reachable through this route.
+An allow decision does not imply that an operation is executed. The API executor and the exported `ExecutiveAgent` are deliberately disabled and return `executed: false`; the API responds with HTTP 501. A future executor response is not treated as success unless it explicitly returns `executed: true`; unconfirmed responses return HTTP 502. No external connector is reachable through these execution entry points.
 
 Do not enable a real executor until the request contract, authenticated identity, signed approval/replay controls, durable evidence requirements, and exact connector action mapping have been integrated and tested end to end.
 
