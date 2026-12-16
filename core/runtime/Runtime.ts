@@ -3,6 +3,7 @@ import { eventBus } from "@/core/events";
 import { planner } from "@/core/planner";
 import { reviewer } from "@/core/reviewer";
 import { connectorRegistry } from "@/core/registry/connectors";
+import { decisionEngine } from "@/core/decision/DecisionEngine";
 import type { PlanInput } from "@/core/planner";
 
 export type RuntimeStatus = "idle" | "running" | "stopped";
@@ -32,14 +33,14 @@ export class Runtime {
     await eventBus.emit("runtime.start", { goal: input.goal }, "Runtime");
 
     const plan = planner.plan(input);
-    log.info(`Executing plan`, { planId: plan.id, steps: plan.steps.length });
+    log.info("Executing plan", { planId: plan.id, steps: plan.steps.length });
 
     const review = reviewer.review(plan);
 
     if (!review.passed) {
       this.status = "idle";
       const reason = review.findings.map((f) => f.message).join("; ");
-      log.warn(`Plan blocked by reviewer`, { planId: plan.id, reason });
+      log.warn("Plan blocked by reviewer", { planId: plan.id, reason });
 
       await eventBus.emit("runtime.blocked", { planId: plan.id, reason }, "Runtime");
 
@@ -56,11 +57,34 @@ export class Runtime {
     const results: unknown[] = [];
 
     for (const step of plan.steps) {
-      const connector = connectorRegistry.get(step.connector);
+      const policy = await decisionEngine.evaluate({
+        connector: step.connector,
+        action: step.action,
+        payload: step.payload,
+      });
 
+      if (!policy.allow) {
+        const reason = policy.reason ?? "Operation denied by execution policy";
+        log.warn("Execution denied by policy", {
+          planId: plan.id,
+          stepId: step.id,
+          connector: step.connector,
+          action: step.action,
+          reason,
+        });
+        results.push({ stepId: step.id, ok: false, error: reason });
+        await eventBus.emit("runtime.step.error", {
+          stepId: step.id,
+          error: reason,
+        }, "Runtime");
+        continue;
+      }
+
+      const connector = connectorRegistry.get(step.connector);
       if (!connector) {
-        log.warn(`Connector not found: ${step.connector}`, { stepId: step.id });
-        results.push({ stepId: step.id, error: `Connector '${step.connector}' not found` });
+        const reason = "Connector not found";
+        log.warn(reason, { stepId: step.id, connector: step.connector });
+        results.push({ stepId: step.id, ok: false, error: reason });
         continue;
       }
 
@@ -69,16 +93,18 @@ export class Runtime {
         results.push({ stepId: step.id, ok: true, result });
         await eventBus.emit("runtime.step.done", { stepId: step.id, result }, "Runtime");
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        log.error(`Step failed: ${step.id}`, { message });
-        results.push({ stepId: step.id, ok: false, error: message });
-        await eventBus.emit("runtime.step.error", { stepId: step.id, error: message }, "Runtime");
+        const errorType = err instanceof Error ? err.name : "UnknownError";
+        log.error("Connector execution failed", { stepId: step.id, errorType });
+        results.push({ stepId: step.id, ok: false, error: "Connector execution failed" });
+        await eventBus.emit("runtime.step.error", {
+          stepId: step.id,
+          error: "Connector execution failed",
+        }, "Runtime");
       }
     }
 
     this.status = "idle";
     const durationMs = Date.now() - start;
-
     const allOk = results.every((r) => (r as Record<string, unknown>).ok !== false);
 
     await eventBus.emit("runtime.done", { planId: plan.id, durationMs, allOk }, "Runtime");
