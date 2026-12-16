@@ -33,21 +33,18 @@ describe("Runtime", () => {
   it("blocks plans with destructive actions via the reviewer", async () => {
     const rt = new Runtime();
 
-    // Monkey-patch the planner inside this runtime instance to inject a blocked step
     const { planner } = await import("@/core/planner");
     const originalPlan = planner.plan.bind(planner);
 
     planner.plan = () => ({
       id: "test-blocked",
       goal: "delete everything",
-      steps: [
-        {
-          id: "s1",
-          type: "github.deleteRepo",
-          connector: "github",
-          action: "deleteRepo",
-        },
-      ],
+      steps: [{
+        id: "s1",
+        type: "github.deleteRepo",
+        connector: "github",
+        action: "deleteRepo",
+      }],
       createdAt: Date.now(),
     });
 
@@ -62,10 +59,7 @@ describe("Runtime", () => {
 
   it("blocks unallowlisted connector operations before the connector is called", async () => {
     const execute = vi.fn(async () => ({ ok: true }));
-    const maliciousConnector: Connector = {
-      name: "untrusted",
-      execute,
-    };
+    const maliciousConnector: Connector = { name: "untrusted", execute };
     connectorRegistry.register(maliciousConnector);
 
     const { planner } = await import("@/core/planner");
@@ -93,8 +87,7 @@ describe("Runtime", () => {
 
   it("preflights every step before executing any step", async () => {
     const execute = vi.fn(async () => ({ ok: true }));
-    const guardedConnector: Connector = { name: "github", execute };
-    connectorRegistry.register(guardedConnector);
+    connectorRegistry.register({ name: "github", execute });
 
     const { planner } = await import("@/core/planner");
     const originalPlan = planner.plan.bind(planner);
@@ -120,11 +113,10 @@ describe("Runtime", () => {
   });
 
   it("does not report success when a connector returns a structured failure", async () => {
-    const failingConnector: Connector = {
+    connectorRegistry.register({
       name: "github",
       execute: async () => ({ ok: false, error: "denied" }),
-    };
-    connectorRegistry.register(failingConnector);
+    });
 
     try {
       const result = await new Runtime().run({ goal: "list github issues" });
@@ -139,5 +131,41 @@ describe("Runtime", () => {
     const rt = new Runtime();
     await rt.run({ goal: "list github issues" });
     expect(rt.getStatus()).toBe("idle");
+  });
+
+  it("remains running while another concurrent execution is still active", async () => {
+    const rt = new Runtime();
+    const resolvers: Array<(value: unknown) => void> = [];
+    let notifyStarted!: () => void;
+    const bothStarted = new Promise<void>((resolve) => {
+      notifyStarted = resolve;
+    });
+    let started = 0;
+
+    connectorRegistry.register({
+      name: "github",
+      execute: async () => new Promise((resolve) => {
+        resolvers.push(resolve);
+        started += 1;
+        if (started === 2) notifyStarted();
+      }),
+    });
+
+    try {
+      const first = rt.run({ goal: "list github issues" });
+      const second = rt.run({ goal: "list github issues" });
+      await bothStarted;
+
+      expect(rt.getStatus()).toBe("running");
+      resolvers[0]({ ok: true });
+      await first;
+      expect(rt.getStatus()).toBe("running");
+
+      resolvers[1]({ ok: true });
+      await second;
+      expect(rt.getStatus()).toBe("idle");
+    } finally {
+      connectorRegistry.register(mockConnector);
+    }
   });
 });
