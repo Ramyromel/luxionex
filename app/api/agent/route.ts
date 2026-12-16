@@ -12,7 +12,7 @@ function json(body: unknown, init?: ResponseInit): Response {
   const headers = new Headers(init?.headers);
   headers.set("Cache-Control", "no-store, max-age=0");
   headers.set("Vary", "Authorization");
-  return json(body, { ...init, headers });
+  return Response.json(body, { ...init, headers });
 }
 
 export async function POST(req: Request) {
