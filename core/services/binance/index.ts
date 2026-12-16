@@ -3,7 +3,7 @@ import type { Service } from "@/core/interfaces/service";
 export class BinanceService implements Service {
   name = "binance";
 
-  async execute(action: string, _payload?: unknown) {
+  async execute(action: string) {
     return {
       success: false,
       service: this.name,
