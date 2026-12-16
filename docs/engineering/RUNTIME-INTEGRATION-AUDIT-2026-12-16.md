@@ -127,3 +127,34 @@ The integration must preserve this order:
 ## Conclusion
 
 The current default API path is not protected by the governance controls described in the separate prototype. The prototype contains useful enforcement mechanisms, but its in-memory default ledger and operational identity limitations prevent treating it as production-ready. No runtime code was changed in this audit step; the next safe change requires a complete caller/action inventory and executable regression tests.
+
+
+### F-08 — GitHub service is eagerly constructed and requires a token during module import
+
+**Status: VERIFIED**
+
+File: `core/services/github/GitHubServiceV2.ts`
+
+The module constructs `githubServiceV2 = new GitHubServiceV2()` at module load. Its constructor throws when `GITHUB_TOKEN` is absent. The ExecutiveAgent module imports the GitHub connector for registration as a side effect, and that connector imports this service singleton.
+
+**Impact:** importing the executive module can fail before a request is handled when the environment token is missing. This is a configuration/startup failure, not proof of unauthorized access. A later refactor should use lazy client initialization and explicit dependency injection, with tests for missing configuration.
+
+### F-09 — Binance service reports success without performing an exchange operation
+
+**Status: VERIFIED**
+
+File: `core/services/binance/index.ts`
+
+The current `execute()` logs the action and payload, then returns `success: true` with the same action and payload. No Binance SDK client or remote API call is present in this service implementation.
+
+**Impact:** this is a mock/placeholder response and must not be interpreted as a completed Binance operation. The connector should remain explicitly disabled or be renamed as a mock until a real, reviewed implementation exists.
+
+### F-10 — Existing Runtime tests do not cover the API singleton path
+
+**Status: VERIFIED for the inspected test file; complete test-suite coverage remains OPEN**
+
+File: `tests/core/runtime.test.ts`
+
+The inspected tests exercise the Runtime class and inject a mock connector. The destructive-action test monkey-patches the planner and checks the Runtime reviewer path. It does not invoke `app/api/agent/route.ts`, nor does it assert that the API's imported decision/executive singletons reject unsafe requests.
+
+**Impact:** the existing test evidence for Runtime behavior does not prove that the HTTP API path enforces the same controls. Add route-level tests with a spy executor and prove rejected input never reaches it.
