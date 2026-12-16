@@ -19,6 +19,14 @@ export type ExecutionResult = {
 
 const log = logger.child("Runtime");
 
+function connectorReportedFailure(result: unknown): boolean {
+  if (typeof result !== "object" || result === null || Array.isArray(result)) {
+    return false;
+  }
+  const record = result as Record<string, unknown>;
+  return record.ok === false || record.success === false;
+}
+
 export class Runtime {
   private status: RuntimeStatus = "idle";
 
@@ -90,8 +98,21 @@ export class Runtime {
 
       try {
         const result = await connector.execute(step.action, step.payload);
-        results.push({ stepId: step.id, ok: true, result });
-        await eventBus.emit("runtime.step.done", { stepId: step.id, result }, "Runtime");
+        const succeeded = !connectorReportedFailure(result);
+        results.push({
+          stepId: step.id,
+          ok: succeeded,
+          result,
+          ...(succeeded ? {} : { error: "Connector reported failure" }),
+        });
+        await eventBus.emit(
+          succeeded ? "runtime.step.done" : "runtime.step.error",
+          {
+            stepId: step.id,
+            ...(succeeded ? { result } : { error: "Connector reported failure" }),
+          },
+          "Runtime"
+        );
       } catch (err) {
         const errorType = err instanceof Error ? err.name : "UnknownError";
         log.error("Connector execution failed", { stepId: step.id, errorType });
