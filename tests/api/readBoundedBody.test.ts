@@ -62,6 +62,7 @@ describe("readBoundedBody", () => {
     expect(result).toEqual({ ok: false, status: 413, error: "BODY_TOO_LARGE" });
     expect(stream.wasCancelled()).toBe(true);
     expect(stream.getPulls()).toBe(3);
+    expect(stream.request.body?.locked).toBe(false);
   });
 
   it("enforces the streamed limit even when Content-Length understates the body", async () => {
