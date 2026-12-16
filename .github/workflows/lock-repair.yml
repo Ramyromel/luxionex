@@ -1,0 +1,53 @@
+name: One-time npm lockfile repair
+
+on:
+  push:
+    branches:
+      - fix/governance-portal-conflicts
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repair branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/governance-portal-conflicts
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Regenerate the lockfile from the manifest
+        run: |
+          rm -f package-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node -e "const p=require('./package-lock.json'); if(p.lockfileVersion < 1) process.exit(1); console.log('Lockfile parsed; version:', p.lockfileVersion)"
+
+      - name: Commit the regenerated lockfile and remove this temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git rm .github/workflows/lock-repair.yml
+          git commit -m "chore: regenerate npm lockfile and remove repair workflow"
+          git push origin HEAD:fix/governance-portal-conflicts
+
+      - name: Install from the committed lockfile
+        run: npm ci
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=low
