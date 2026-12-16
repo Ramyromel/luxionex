@@ -1,3 +1,4 @@
+import "server-only";
 import { logger } from "@/core/logger";
 import { eventBus } from "@/core/events";
 import { planner } from "@/core/planner";
