@@ -52,4 +52,10 @@ describe("POST /api/agent", () => {
     }), `Bearer ${TOKEN}`));
     expect(response.status).toBe(400);
   });
+
+  it("marks all responses as non-cacheable", async () => {
+    const response = await POST(request("{}", "Bearer wrong"));
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("vary")).toContain("Authorization");
+  });
 });
