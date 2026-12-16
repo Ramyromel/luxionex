@@ -35,9 +35,14 @@ export class GovernanceCoordinator {
     }
     if (
       action.id !== request.actionId ||
-      !request.requestId ||
-      !request.resource ||
-      !request.policyVersion
+      typeof request.requestId !== "string" ||
+      request.requestId.length > 128 ||
+      typeof request.resource !== "string" ||
+      request.resource.length === 0 ||
+      request.resource.length > 512 ||
+      typeof request.policyVersion !== "string" ||
+      request.policyVersion.length === 0 ||
+      request.policyVersion.length > 64
     ) {
       throw new Error("GOVERNANCE_REQUEST_MISMATCH");
     }
@@ -48,7 +53,7 @@ export class GovernanceCoordinator {
       request,
       payloadDigest
     );
-    await this.approvalVerifier.verify(
+    const verifiedApproval = await this.approvalVerifier.verify(
       authorization.approval.approvalId,
       request,
       payloadDigest
@@ -65,8 +70,10 @@ export class GovernanceCoordinator {
     const prepared = await this.store.prepareExecution({
       request,
       actorId: identity.actor.actorId,
+      identityKeyId: identity.actor.keyId,
       identityNonce: identity.nonce,
       approvalId: authorization.approval.approvalId,
+      approverKeyId: verifiedApproval.approver.keyId,
       payloadDigest,
     });
 
