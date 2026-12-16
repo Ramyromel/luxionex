@@ -74,7 +74,7 @@ const definitions = [
     id: "github.createIssue",
     connector: "github",
     action: "createIssue",
-    enabled: false,
+    enabled: true,
     apiExposed: false,
     executionMode: "mutating",
     requiresIdentity: true,
