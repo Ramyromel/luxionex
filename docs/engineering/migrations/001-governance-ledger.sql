@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS governance_actors (
 CREATE TABLE IF NOT EXISTS governance_approvals (
   approval_id TEXT PRIMARY KEY,
   approver_actor_id TEXT NOT NULL REFERENCES governance_actors(actor_id),
+  approver_key_id TEXT NOT NULL,
   request_id TEXT NOT NULL,
   action_id TEXT NOT NULL,
   resource TEXT NOT NULL,
@@ -111,8 +112,11 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB);
+
 CREATE OR REPLACE FUNCTION prepare_governed_execution(
   p_actor_id TEXT,
+  p_actor_key_id TEXT,
   p_identity_nonce TEXT,
   p_request_id TEXT,
   p_approval_id TEXT,
@@ -120,6 +124,7 @@ CREATE OR REPLACE FUNCTION prepare_governed_execution(
   p_resource TEXT,
   p_payload_digest CHAR(64),
   p_policy_version TEXT,
+  p_approver_key_id TEXT,
   p_evidence_id UUID,
   p_previous_hash CHAR(64),
   p_entry_hash CHAR(64),
@@ -136,7 +141,7 @@ DECLARE
 BEGIN
   SELECT * INTO v_actor
   FROM governance_actors
-  WHERE actor_id = p_actor_id
+  WHERE actor_id = p_actor_id AND key_id = p_actor_key_id
   FOR SHARE;
 
   IF NOT FOUND OR v_actor.status <> 'active' OR NOT (p_action_id = ANY(v_actor.scopes)) THEN
@@ -159,13 +164,14 @@ BEGIN
     OR v_approval.resource <> p_resource
     OR v_approval.payload_digest <> p_payload_digest
     OR v_approval.policy_version <> p_policy_version
+    OR v_approval.approver_key_id <> p_approver_key_id
   THEN
     RAISE EXCEPTION 'APPROVAL_REPLAY_EXPIRED_OR_CONTEXT_MISMATCH';
   END IF;
 
   SELECT * INTO v_approver
   FROM governance_actors
-  WHERE actor_id = v_approval.approver_actor_id
+  WHERE actor_id = v_approval.approver_actor_id AND key_id = p_approver_key_id
   FOR SHARE;
 
   IF NOT FOUND
@@ -214,4 +220,4 @@ $$;
 -- database login to that role. Actor enrollment/revocation and approval
 -- creation must use a separate privileged path.
 REVOKE ALL ON FUNCTION append_governance_evidence(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,CHAR,CHAR,JSONB) FROM PUBLIC;
-REVOKE ALL ON FUNCTION prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB) FROM PUBLIC;
+REVOKE ALL ON FUNCTION prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB) FROM PUBLIC;
