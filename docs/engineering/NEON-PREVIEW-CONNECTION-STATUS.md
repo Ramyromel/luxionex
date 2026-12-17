@@ -26,9 +26,10 @@ The branch-scoped encrypted Preview variables `DATABASE_URL` and `LUXIONEX_DB_PR
 
 ## Not yet verified
 
-- **VERIFIED:** GitHub Actions run `50073051970` passed all substantive CI steps on exact remediation commit `9441e70d3ce194acbcf1527568c7af9b33a52a29`, including the PostgreSQL 17 integration and concurrency suite.
+- **VERIFIED:** GitHub Actions run `50073051970` passed all substantive CI steps on code commit `9441e70d3ce194acbcf1527568c7af9b33a52a29`, including the PostgreSQL 17 integration and concurrency suite. The workflow-only follow-up commit `e0ab8b71837a558c13d3846a87fd8a42363a8952` is undergoing the same CI pipeline.
+- **VERIFIED:** Vercel Preview deployment `dpl_99U8QnFVbpJbdUNfDw9rbopy68im` reached `READY` for exact commit `e0ab8b71837a558c13d3846a87fd8a42363a8952` at `https://luxionex-jgfgfltpu-sulai-luxionex.vercel.app`. This proves the Preview build only; it does not prove Neon connectivity.
 - Migration 002 has **not** been applied to the Neon validation branch. It must be reviewed and tested in CI first, then applied only to the isolated validation branch with a privileged migration role.
-- Vercel Preview → Neon live connectivity remains **UNVERIFIED**. The protected probe must return `connected: true`, `verified: true`, and all eight checks passing from a deployment built from the remediation commit.
+- Vercel Preview → Neon live connectivity remains **UNVERIFIED**. The protected probe has not been invoked; it must return `connected: true`, `verified: true`, and all eight checks passing from the READY remediation deployment. No secret was retrieved or exposed.
 - No governed mutation is integrated into the Agent API. `MUTATION_EXECUTION_ENABLED` remains the immutable literal `false`.
 - No external connector mutation, production migration, or production deployment was performed.
 
