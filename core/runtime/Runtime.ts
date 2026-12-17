@@ -5,7 +5,6 @@ import { reviewer } from "@/core/reviewer";
 import { connectorManager } from "@/core/manager/ConnectorManager";
 import { policyEngine } from "@/core/governance/PolicyEngine";
 import type { PlanInput, PlanStep } from "@/core/planner";
-import type { Connector } from "@/core/interfaces/connector";
 
 export type RuntimeStatus = "idle" | "running" | "stopped";
 export type ExecutionResult = {
@@ -34,7 +33,7 @@ function validStep(step: unknown): step is PlanStep {
     typeof record.id === "string" && record.id.length > 0 && record.id.length <= 128 &&
     typeof record.type === "string" && record.type.length > 0 && record.type.length <= 128 &&
     typeof record.connector === "string" && /^[a-z][a-z0-9_-]{0,63}$/.test(record.connector) &&
-    typeof record.action === "string" && /^[a-z][a-z0-9_-]{0,63}$/.test(record.action) &&
+    typeof record.action === "string" && /^[a-z][A-Za-z0-9_-]{0,63}$/.test(record.action) &&
     record.type === `${record.connector}.${record.action}` &&
     !("dependsOn" in record)
   );
