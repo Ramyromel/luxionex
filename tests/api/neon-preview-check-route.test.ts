@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const query = vi.fn();
+const { query } = vi.hoisted(() => ({ query: vi.fn() }));
 
 vi.mock("@/core/governance/NeonClient", () => ({
   createNeonSqlClient: () => ({ query }),
