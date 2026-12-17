@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import type { Connector } from "@/core/interfaces/connector";
 import { ConnectorManager } from "@/core/manager/ConnectorManager";
 import { connectorRegistry } from "@/core/registry/connectors";
 import { policyEngine } from "@/core/governance/PolicyEngine";
 import { MUTATION_EXECUTION_ENABLED } from "@/core/governance/MutationGate";
+import { githubServiceV2 } from "@/core/services/github/GitHubServiceV2";
 
 describe("canonical connector policy enforcement", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -49,6 +51,12 @@ describe("canonical connector policy enforcement", () => {
     } finally {
       if (original) connectorRegistry.register(original);
     }
+  });
+
+  it("refuses GitHub mutations even when the provider service is called directly", async () => {
+    await expect(githubServiceV2.execute("createIssue", { title: "direct bypass attempt" })).resolves.toMatchObject({
+      success: false,
+    });
   });
 
   it("does not dispatch an unregistered action", async () => {
