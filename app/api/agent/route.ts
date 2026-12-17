@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   }
   const contentLength = req.headers.get("content-length");
   if (contentLength !== null) {
-    if (!/^\\d+$/.test(contentLength)) return json({ error: "Invalid Content-Length." }, { status: 400 });
+    if (!/^\d+$/.test(contentLength)) return json({ error: "Invalid Content-Length." }, { status: 400 });
     if (Number(contentLength) > MAX_BODY_BYTES) return json({ error: "Request body too large." }, { status: 413 });
   }
   const bounded = await readBoundedText(req, MAX_BODY_BYTES);
