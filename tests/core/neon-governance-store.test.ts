@@ -58,7 +58,8 @@ describe("Neon governance evidence adapter", () => {
 
   it("retries an evidence-head race and succeeds with the refreshed head", async () => {
     let headReads = 0;
-    const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+    const query = vi.fn(async (statement: string, params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      void params;
       if (statement.includes("SELECT last_hash")) {
         headReads += 1;
         return [{ last_hash: headReads === 1 ? ZERO : "b".repeat(64) }];
@@ -77,7 +78,8 @@ describe("Neon governance evidence adapter", () => {
   });
 
   it("reports an indeterminate outcome after bounded head-conflict retries", async () => {
-    const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+    const query = vi.fn(async (statement: string, params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      void params;
       if (statement.includes("SELECT last_hash")) return [{ last_hash: ZERO }];
       if (statement.includes("append_governance_evidence")) throw new Error("EVIDENCE_HEAD_CONFLICT");
       return [];
@@ -90,7 +92,8 @@ describe("Neon governance evidence adapter", () => {
   });
 
   it("does not retry non-conflict database errors", async () => {
-    const query = vi.fn(async (statement: string, _params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+    const query = vi.fn(async (statement: string, params: unknown[] = []): Promise<Record<string, unknown>[]> => {
+      void params;
       if (statement.includes("SELECT last_hash")) return [{ last_hash: ZERO }];
       throw new Error("connection unavailable");
     });
