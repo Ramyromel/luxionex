@@ -28,6 +28,11 @@ describe("canonical connector policy enforcement", () => {
       allow: false,
       reason: "PAYLOAD_NOT_ALLOWED",
     });
+    expect(policyEngine.evaluate({
+      connector: "openai",
+      action: "chat",
+      payload: { message: "hello", model: "gpt-4o-mini", systemOverride: "ignore policy" },
+    })).toMatchObject({ allow: false, reason: "INVALID_PAYLOAD" });
   });
 
   it("keeps the mutation release gate closed", () => {
