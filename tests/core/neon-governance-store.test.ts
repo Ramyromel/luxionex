@@ -7,7 +7,7 @@ const ZERO = "0".repeat(64);
 const metadata = { eventType: "execution.intent", requestId: "r-1", actorId: "a-1", actionId: "github.repo", resource: "repo:owner/name", payloadDigest: "a".repeat(64) };
 const event = { type: metadata.eventType, requestId: metadata.requestId, actorId: metadata.actorId, actionId: metadata.actionId, resource: metadata.resource, payloadDigest: metadata.payloadDigest };
 function hash(previousHash: string, meta = metadata, value = event): string {
-  return createHash("sha256").update(previousHash).update("\\n").update(canonicalJson({ metadata: meta, event: value })).digest("hex");
+  return createHash("sha256").update(previousHash).update("\n").update(canonicalJson({ metadata: meta, event: value })).digest("hex");
 }
 function evidenceRow(overrides: Record<string, unknown> = {}) {
   return { previous_hash: ZERO, entry_hash: hash(ZERO), event, event_type: metadata.eventType,
