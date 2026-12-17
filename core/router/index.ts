@@ -1,38 +1,20 @@
-import { connectorRegistry } from "@/core/registry/connectors";
-import { decisionEngine } from "@/core/decision/DecisionEngine";
+import { connectorManager } from "@/core/manager/ConnectorManager";
 
 class Router {
-
-  async dispatch(type: string, payload?: any) {
-    const [connector, action] = type.split(".");
-
-    const decision = await decisionEngine.evaluate({
-      connector,
-      action,
-      payload,
-    });
-
-    if (!decision.allow) {
-      return {
-        ok: false,
-        stage: "decision",
-        reason: decision.reason,
-      };
+  async dispatch(type: string, payload?: unknown) {
+    if (typeof type !== "string") {
+      return { ok: false, stage: "router", reason: "INVALID_OPERATION_IDENTIFIER" };
     }
 
-    const target = connectorRegistry.get(connector);
-
-    if (!target) {
-      return {
-        ok: false,
-        stage: "router",
-        reason: "Connector not found",
-      };
+    // Require exactly one connector and one action segment.
+    const match = /^([a-z][a-z0-9_-]*)\.([a-z][A-Za-z0-9_-]*)$/.exec(type);
+    if (!match) {
+      return { ok: false, stage: "router", reason: "INVALID_OPERATION_IDENTIFIER" };
     }
 
-    return target.execute(action, payload);
+    const [, connector, action] = match;
+    return connectorManager.execute(connector, action, payload);
   }
-
 }
 
 export const router = new Router();

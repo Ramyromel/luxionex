@@ -1,15 +1,15 @@
 export class MemoryStore {
-  private state: Record<string, any> = {};
+  private state: Record<string, unknown> = {};
 
-  set(key: string, value: any) {
+  set(key: string, value: unknown): void {
     this.state[key] = value;
   }
 
-  get(key: string) {
+  get(key: string): unknown {
     return this.state[key];
   }
 
-  snapshot() {
+  snapshot(): Record<string, unknown> {
     return { ...this.state };
   }
 }
