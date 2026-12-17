@@ -21,6 +21,7 @@ tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 for i in $(seq 1 20); do
   (
+    set +e
     psql -qAt -v ON_ERROR_STOP=1 -c "
       SELECT public.prepare_governed_execution(
         'concurrency-actor','concurrency-actor-key','concurrency-identity-nonce-$i',
@@ -33,7 +34,8 @@ for i in $(seq 1 20); do
           'payloadDigest',repeat('d',64),'policyVersion','policy-1',
           'approvalId','concurrency-approval-0001','identityNonce','concurrency-identity-nonce-$i')
       );" >"$tmp_dir/$i.out" 2>&1
-    echo $? >"$tmp_dir/$i.status"
+    status=$?
+    echo "$status" >"$tmp_dir/$i.status"
   ) &
 done
 wait
