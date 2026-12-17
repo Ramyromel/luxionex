@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-      - fix/governance-portal-conflicts
-      - fix/governance-ledger-hardening
   pull_request:
     branches:
       - main
