@@ -1,3 +1,19 @@
+ALTER TABLE public.governance_evidence
+  ADD COLUMN IF NOT EXISTS hash_version SMALLINT NOT NULL DEFAULT 1;
+
+DO $constraint$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conrelid = 'public.governance_evidence'::regclass
+      AND conname = 'governance_evidence_hash_version_check'
+  ) THEN
+    ALTER TABLE public.governance_evidence
+      ADD CONSTRAINT governance_evidence_hash_version_check CHECK (hash_version IN (1, 2));
+  END IF;
+END;
+$constraint$;
+
 -- Additive hardening for the existing governance ledger.
 -- Apply only to an isolated validation branch first; never run against production
 -- as part of an application deployment.
@@ -17,6 +33,7 @@ BEGIN
   THEN
     RAISE EXCEPTION 'EVIDENCE_EVENT_METADATA_MISMATCH';
   END IF;
+  IF TG_OP = 'INSERT' THEN NEW.hash_version := 2; END IF;
   RETURN NEW;
 END;
 $function$;
