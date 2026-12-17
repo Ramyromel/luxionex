@@ -24,11 +24,13 @@ function validatePayload(actionId: string, payload: unknown): string | undefined
       return undefined;
     case "openai.chat":
       if (!isRecord(payload)) return "INVALID_PAYLOAD";
+      if (Object.keys(payload).some((key) => key !== "message" && key !== "model")) return "INVALID_PAYLOAD";
       if (typeof payload.message !== "string" || payload.message.trim().length === 0 || payload.message.length > 12000) return "INVALID_PAYLOAD";
       if (payload.model !== undefined && (typeof payload.model !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(payload.model))) return "INVALID_PAYLOAD";
       return undefined;
     case "binance.ticker":
-      if (!isRecord(payload) || typeof payload.symbol !== "string" || !/^[A-Z0-9]{2,20}$/.test(payload.symbol)) return "INVALID_PAYLOAD";
+      if (!isRecord(payload) || Object.keys(payload).some((key) => key !== "symbol") ||
+          typeof payload.symbol !== "string" || !/^[A-Z0-9]{2,20}$/.test(payload.symbol)) return "INVALID_PAYLOAD";
       return undefined;
     default:
       return "UNKNOWN_ACTION";
