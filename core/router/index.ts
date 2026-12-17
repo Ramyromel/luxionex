@@ -7,7 +7,7 @@ class Router {
     }
 
     // Require exactly one connector and one action segment.
-    const match = /^([a-z][a-z0-9_-]*)\.([a-z][a-z0-9_-]*)$/.exec(type);
+    const match = /^([a-z][a-z0-9_-]*)\.([a-z][A-Za-z0-9_-]*)$/.exec(type);
     if (!match) {
       return { ok: false, stage: "router", reason: "INVALID_OPERATION_IDENTIFIER" };
     }
