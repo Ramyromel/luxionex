@@ -4,7 +4,7 @@ import type { Connector } from "@/core/interfaces/connector";
 
 const mockConnector: Connector = {
   name: "github",
-  execute: async (_action: string, _payload?: unknown) => ({ ok: true, mock: true }),
+  execute: async () => ({ ok: true, mock: true }),
 };
 
 beforeAll(() => {
@@ -28,7 +28,7 @@ describe("Runtime", () => {
   it("blocks plans with destructive actions via the reviewer", async () => {
     const rt = new Runtime();
 
-    // Monkey-patch the planner inside this runtime instance to inject a blocked step
+    // Inject a blocked step to verify that the reviewer rejects it.
     const { planner } = await import("@/core/planner");
     const originalPlan = planner.plan.bind(planner);
 
