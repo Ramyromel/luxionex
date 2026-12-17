@@ -1,3 +1,4 @@
+import "server-only";
 import type { Connector } from "@/core/interfaces/connector";
 import { connectorRegistry } from "@/core/registry/connectors";
 import { binanceService } from "@/core/services/binance";

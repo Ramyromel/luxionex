@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { decisionEngine } from "@/core/engine/DecisionEngine";
+
+describe("agent DecisionEngine", () => {
+  it("denies non-object and missing-type requests", () => {
+    expect(decisionEngine.decide(null).allowed).toBe(false);
+    expect(decisionEngine.decide({}).allowed).toBe(false);
+    expect(decisionEngine.decide({ type: 7 }).allowed).toBe(false);
+  });
+
+  it("allows only the explicitly supported read-only GitHub routes", () => {
+    expect(decisionEngine.decide({ type: "github.repo" })).toMatchObject({
+      allowed: true,
+      route: "github.repo",
+    });
+    expect(decisionEngine.decide({
+      type: "github.createIssue",
+      payload: { title: "valid", body: "description" },
+    })).toMatchObject({ allowed: false });
+  });
+
+  it("rejects arbitrary routes and payload fields that fail validation", () => {
+    for (const type of ["admin.execute", "binance.withdraw", "github.deleteRepo", "openai.chat"]) {
+      expect(decisionEngine.decide({ type }).allowed).toBe(false);
+    }
+    expect(decisionEngine.decide({
+      type: "github.createIssue",
+      payload: { title: "valid", body: "attempted mutation" },
+    }).allowed).toBe(false);
+  });
+
+  it("does not accept payloads for repository reads", () => {
+    expect(decisionEngine.decide({
+      type: "github.repo",
+      payload: { owner: "attacker" },
+    }).allowed).toBe(false);
+  });
+});

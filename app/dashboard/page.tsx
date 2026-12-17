@@ -1,207 +1,188 @@
-export const dynamic = "force-dynamic";
+type ModuleStatus = "prototype" | "planned" | "stub" | "not-connected";
 
-type AgentCard = {
+type ModuleCard = {
   id: string;
   name: string;
-  status: "active" | "standby" | "offline";
+  status: ModuleStatus;
   capabilities: string[];
 };
 
-const AGENTS: AgentCard[] = [
+const MODULES: ModuleCard[] = [
   {
     id: "executive",
     name: "Executive Agent",
-    status: "active",
+    status: "prototype",
     capabilities: ["orchestration", "routing", "decision"],
   },
   {
     id: "development",
     name: "Development Agent",
-    status: "standby",
+    status: "planned",
     capabilities: ["code-review", "github", "ci/cd"],
   },
   {
     id: "commerce",
     name: "Commerce Agent",
-    status: "standby",
-    capabilities: ["binance", "orders", "market-data"],
+    status: "stub",
+    capabilities: ["market-data", "orders"],
   },
   {
     id: "marketing",
     name: "Marketing Agent",
-    status: "offline",
-    capabilities: ["ads", "content", "analytics"],
+    status: "planned",
+    capabilities: ["content", "analytics"],
   },
   {
     id: "operations",
     name: "Operations Agent",
-    status: "offline",
+    status: "not-connected",
     capabilities: ["monitoring", "alerts", "logs"],
   },
 ];
 
-const STATUS_COLOR: Record<AgentCard["status"], string> = {
-  active:  "#22c55e",
-  standby: "#eab308",
-  offline: "#475569",
+const STATUS_LABEL: Record<ModuleStatus, string> = {
+  prototype: "Prototype",
+  planned: "Planned",
+  stub: "Stub",
+  "not-connected": "Not connected",
 };
 
-const STATUS_LABEL: Record<AgentCard["status"], string> = {
-  active:  "Active",
-  standby: "Standby",
-  offline: "Offline",
+const STATUS_COLOR: Record<ModuleStatus, string> = {
+  prototype: "#a78bfa",
+  planned: "#eab308",
+  stub: "#f97316",
+  "not-connected": "#64748b",
 };
+
+const CONNECTORS = [
+  { name: "GitHub", state: "Implemented adapter", detail: "Read-only repository access" },
+  { name: "OpenAI", state: "Implemented adapter", detail: "Optional server-side connector" },
+  { name: "Binance", state: "Stub", detail: "No market-data or trading execution" },
+];
 
 export default function Dashboard() {
-  const active  = AGENTS.filter((a) => a.status === "active").length;
-  const standby = AGENTS.filter((a) => a.status === "standby").length;
+  const prototypeCount = MODULES.filter((module) => module.status === "prototype").length;
+  const plannedCount = MODULES.filter((module) => module.status === "planned").length;
+  const unavailableCount = MODULES.filter((module) =>
+    module.status === "stub" || module.status === "not-connected"
+  ).length;
 
   return (
     <main
       style={{
         minHeight: "100vh",
-        background: "#0b0f19",
-        color: "#ffffff",
+        background: "#080b17",
+        color: "#f1f5ff",
         fontFamily: "system-ui, -apple-system, sans-serif",
-        padding: "2rem",
+        padding: "clamp(1rem, 4vw, 2.5rem)",
       }}
     >
-      {/* Header */}
-      <div style={{ marginBottom: "2rem" }}>
-        <h1 style={{ margin: 0, fontSize: "1.75rem", fontWeight: 800 }}>
-          Luxionex Control Center
-        </h1>
-        <p style={{ margin: "0.25rem 0 0", color: "#64748b" }}>
-          Real-time agent status and system overview
-        </p>
-      </div>
+      <div style={{ maxWidth: 1120, margin: "0 auto" }}>
+        <header style={{ marginBottom: "2rem" }}>
+          <p style={{ color: "#a78bfa", fontSize: 11, letterSpacing: ".18em", fontWeight: 700 }}>
+            LUXIONEX / SYSTEM MAP
+          </p>
+          <h1 style={{ margin: "0.5rem 0", fontSize: "clamp(1.8rem, 5vw, 2.6rem)" }}>
+            Architecture overview
+          </h1>
+          <p style={{ maxWidth: 680, color: "#a0abc4", lineHeight: 1.7, margin: 0 }}>
+            An implementation-status view of the modules currently represented in the repository.
+            This page is a static architecture map, not a live telemetry dashboard. No real-time
+            agent health or connector availability is being reported here.
+          </p>
+        </header>
 
-      {/* Summary bar */}
-      <div
-        style={{
-          display: "flex",
-          gap: "1rem",
-          marginBottom: "2rem",
-          flexWrap: "wrap",
-        }}
-      >
-        {[
-          { label: "Total Agents", value: AGENTS.length, color: "#7c6aff" },
-          { label: "Active",        value: active,        color: "#22c55e" },
-          { label: "Standby",       value: standby,       color: "#eab308" },
-          { label: "Offline",       value: AGENTS.length - active - standby, color: "#475569" },
-        ].map((s) => (
-          <div
-            key={s.label}
-            style={{
-              background: "#131929",
-              border: "1px solid #1e2a3a",
-              borderRadius: "10px",
-              padding: "1rem 1.5rem",
-              minWidth: "120px",
-            }}
-          >
-            <div style={{ fontSize: "1.75rem", fontWeight: 800, color: s.color }}>{s.value}</div>
-            <div style={{ color: "#64748b", fontSize: "0.8rem", marginTop: "0.25rem" }}>{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Agent Cards */}
-      <div
-        style={{
+        <section aria-label="Implementation summary" style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-          gap: "1rem",
-        }}
-      >
-        {AGENTS.map((agent) => (
-          <div
-            key={agent.id}
-            style={{
-              background: "#131929",
-              border: "1px solid #1e2a3a",
-              borderRadius: "12px",
-              padding: "1.25rem",
-            }}
-          >
-            {/* Status dot + name */}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.75rem" }}>
-              <span
-                style={{
-                  width: "10px",
-                  height: "10px",
-                  borderRadius: "50%",
-                  background: STATUS_COLOR[agent.status],
-                  flexShrink: 0,
-                  boxShadow: agent.status === "active" ? `0 0 6px ${STATUS_COLOR[agent.status]}` : "none",
-                }}
-              />
-              <span style={{ fontWeight: 700 }}>{agent.name}</span>
-              <span
-                style={{
-                  marginLeft: "auto",
-                  fontSize: "0.7rem",
-                  color: STATUS_COLOR[agent.status],
-                  background: `${STATUS_COLOR[agent.status]}22`,
-                  padding: "2px 8px",
-                  borderRadius: "999px",
-                  fontWeight: 600,
-                }}
-              >
-                {STATUS_LABEL[agent.status]}
-              </span>
-            </div>
-
-            {/* Capabilities */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-              {agent.capabilities.map((cap) => (
-                <span
-                  key={cap}
-                  style={{
-                    fontSize: "0.72rem",
-                    padding: "2px 8px",
-                    borderRadius: "999px",
-                    background: "#1e2a3a",
-                    color: "#94a3b8",
-                  }}
-                >
-                  {cap}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Connectors section */}
-      <div style={{ marginTop: "2.5rem" }}>
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem", color: "#94a3b8" }}>
-          Registered Connectors
-        </h2>
-        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-          {["github", "binance", "openai"].map((name) => (
-            <div
-              key={name}
-              style={{
-                background: "#131929",
-                border: "1px solid #1e2a3a",
-                borderRadius: "8px",
-                padding: "0.6rem 1.2rem",
-                fontSize: "0.9rem",
-                color: "#7c6aff",
-                fontWeight: 600,
-              }}
-            >
-              {name}
+          gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))",
+          gap: 12,
+          marginBottom: "2rem",
+        }}>
+          {[
+            { label: "Prototype modules", value: prototypeCount, color: "#a78bfa" },
+            { label: "Planned modules", value: plannedCount, color: "#eab308" },
+            { label: "Stub / disconnected", value: unavailableCount, color: "#94a3b8" },
+          ].map((item) => (
+            <div key={item.label} style={{
+              background: "#11182a",
+              border: "1px solid #26324b",
+              borderRadius: 10,
+              padding: "1rem",
+            }}>
+              <div style={{ fontSize: "1.8rem", fontWeight: 800, color: item.color }}>{item.value}</div>
+              <div style={{ color: "#9aa7c2", fontSize: 12 }}>{item.label}</div>
             </div>
           ))}
-        </div>
-      </div>
+        </section>
 
-      <footer style={{ marginTop: "3rem", color: "#334155", fontSize: "0.75rem" }}>
-        Luxionex OS · v0.1.0
-      </footer>
+        <section aria-labelledby="modules-heading">
+          <h2 id="modules-heading" style={{ fontSize: 17, marginBottom: 12 }}>Agent modules</h2>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+            gap: 12,
+          }}>
+            {MODULES.map((module) => (
+              <article key={module.id} style={{
+                background: "#11182a",
+                border: "1px solid #26324b",
+                borderRadius: 10,
+                padding: "1.1rem",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 14 }}>
+                  <span aria-hidden="true" style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    background: STATUS_COLOR[module.status],
+                    boxShadow: module.status === "prototype" ? "0 0 10px #a78bfa" : "none",
+                  }} />
+                  <strong>{module.name}</strong>
+                  <span style={{
+                    marginLeft: "auto",
+                    color: STATUS_COLOR[module.status],
+                    fontSize: 10,
+                    fontWeight: 700,
+                  }}>{STATUS_LABEL[module.status]}</span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {module.capabilities.map((capability) => (
+                    <span key={capability} style={{
+                      background: "#202b42",
+                      color: "#aab6cf",
+                      borderRadius: 5,
+                      padding: "4px 7px",
+                      fontSize: 10,
+                    }}>{capability}</span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="connectors-heading" style={{ marginTop: "2.5rem" }}>
+          <h2 id="connectors-heading" style={{ fontSize: 17, marginBottom: 12 }}>Connector implementation</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12 }}>
+            {CONNECTORS.map((connector) => (
+              <article key={connector.name} style={{
+                background: "#11182a",
+                border: "1px solid #26324b",
+                borderRadius: 10,
+                padding: "1rem",
+              }}>
+                <strong>{connector.name}</strong>
+                <p style={{ color: "#a78bfa", fontSize: 11, margin: "8px 0 4px" }}>{connector.state}</p>
+                <p style={{ color: "#8794af", fontSize: 12, margin: 0 }}>{connector.detail}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <footer style={{ marginTop: "3rem", paddingTop: "1rem", borderTop: "1px solid #26324b", color: "#64748b", fontSize: 11 }}>
+          LUXIONEX · Implementation disclosure · Not a production health monitor
+        </footer>
+      </div>
     </main>
   );
 }

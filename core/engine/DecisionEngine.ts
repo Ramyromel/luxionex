@@ -1,41 +1,66 @@
+import { getApiActionDefinition } from "@/core/governance/ActionRegistry";
+import { policyEngine } from "@/core/governance/PolicyEngine";
+
 export type DecisionInput = {
   type: string;
-  payload?: any;
+  payload?: unknown;
 };
 
-class DecisionEngine {
-  decide(input: DecisionInput) {
-    const { type } = input;
-
-    // Routing Table (minimal safe default)
-    const routes: Record<string, string> = {
-      "github.repo": "github.repo",
-      "github.createIssue": "github.createIssue",
+export type Decision =
+  | {
+      allowed: false;
+      stage: "decision_engine" | "policy";
+      reason: string;
+    }
+  | {
+      allowed: true;
+      stage: "route";
+      route: string;
     };
 
-    const route = routes[type];
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-    if (!route) {
+class DecisionEngine {
+  decide(input: unknown): Decision {
+    if (!isRecord(input) || typeof input.type !== "string") {
       return {
         allowed: false,
         stage: "decision_engine",
-        reason: "Unknown type",
+        reason: "Invalid request shape",
+      };
+    }
+
+    const definition = getApiActionDefinition(input.type);
+    if (!definition) {
+      return {
+        allowed: false,
+        stage: "decision_engine",
+        reason: "Unknown or non-API action",
+      };
+    }
+
+    const policy = policyEngine.evaluate({
+      connector: definition.connector,
+      action: definition.action,
+      payload: input.payload,
+    });
+
+    if (!policy.allow) {
+      return {
+        allowed: false,
+        stage: "policy",
+        reason: policy.reason,
       };
     }
 
     return {
       allowed: true,
       stage: "route",
-      route,
+      route: definition.id,
     };
   }
 }
 
-export const decisionEngine = {
-  decide: (input: any) => {
-    return {
-      allowed: true,
-      route: input?.type || "unknown",
-    };
-  },
-};
+export const decisionEngine = new DecisionEngine();

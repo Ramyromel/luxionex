@@ -3,6 +3,26 @@ import { Planner } from "@/core/planner/Planner";
 describe("Planner", () => {
   const planner = new Planner();
 
+  it("rejects empty, oversized, and malformed planner input", () => {
+    expect(() => planner.plan({ goal: "" })).toThrow();
+    expect(() => planner.plan({ goal: "x".repeat(1001) })).toThrow();
+    expect(() => planner.plan({
+      goal: "valid",
+      context: [] as unknown as Record<string, unknown>,
+    })).toThrow();
+  });
+
+  it("does not allow context to override the requested OpenAI message", () => {
+    const plan = planner.plan({
+      goal: "ask openai about a security review",
+      context: { message: "override", model: "gpt-4o-mini", apiKey: "never-forward" },
+    });
+    expect(plan.steps[0].payload).toEqual({
+      model: "gpt-4o-mini",
+      message: "ask openai about a security review",
+    });
+  });
+
   it("returns a plan with an id and goal", () => {
     const plan = planner.plan({ goal: "test goal" });
     expect(plan.id).toBeTruthy();
