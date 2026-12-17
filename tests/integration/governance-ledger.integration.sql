@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 
 INSERT INTO public.governance_actors (actor_id, key_id, public_key_pem, status, roles, scopes)
