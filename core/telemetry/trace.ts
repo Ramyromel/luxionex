@@ -4,15 +4,14 @@ export type TraceEvent = {
   payload?: unknown;
   stage: "request" | "decision" | "execution" | "error";
   timestamp: number;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
 };
 
 export class TraceLogger {
   private traces: TraceEvent[] = [];
 
-  start(type: string, payload?: unknown) {
+  start(type: string, payload?: unknown): string {
     const id = crypto.randomUUID();
-
     const event: TraceEvent = {
       id,
       type,
@@ -20,12 +19,11 @@ export class TraceLogger {
       stage: "request",
       timestamp: Date.now(),
     };
-
     this.traces.push(event);
     return id;
   }
 
-  update(id: string, stage: TraceEvent["stage"], meta?: any) {
+  update(id: string, stage: TraceEvent["stage"], meta?: Record<string, unknown>): void {
     this.traces.push({
       id,
       type: "trace-update",
@@ -35,8 +33,8 @@ export class TraceLogger {
     });
   }
 
-  getAll() {
-    return this.traces;
+  getAll(): TraceEvent[] {
+    return [...this.traces];
   }
 }
 
