@@ -1,6 +1,5 @@
+import "server-only";
 import "@/core/connectors/github";
-import { openaiConnector } from "@/core/connectors/openai";
-import "@/core/connectors/binance";
 import { router } from "@/core/router";
 
 export class ExecutiveAgent {
@@ -9,12 +8,4 @@ export class ExecutiveAgent {
   }
 }
 
-export const executiveAgent = {
-  execute: async (route: string, payload: any) => {
-    return {
-      ok: true,
-      route,
-      payload: payload || {},
-    };
-  },
-};
+export const executiveAgent = new ExecutiveAgent();
