@@ -26,7 +26,7 @@ type ApprovalRow = {
 };
 
 function hashEvidence(previousHash: string, metadata: EvidenceMetadata, event: Record<string, unknown>): string {
-  return createHash("sha256").update(previousHash, "utf8").update("\\n", "utf8")
+  return createHash("sha256").update(previousHash, "utf8").update("\n", "utf8")
     .update(canonicalJson({ metadata, event }), "utf8").digest("hex");
 }
 function isHeadConflict(error: unknown): boolean {
