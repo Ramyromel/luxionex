@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { POST } from "@/app/api/agent/route";
-import { executiveAgent } from "@/core/agents/executive";
+import { connectorRegistry } from "@/core/registry/connectors";
+import type { Connector } from "@/core/interfaces/connector";
 
 const TOKEN = "agent-test-token-".repeat(3);
 
@@ -57,28 +58,40 @@ describe("POST /api/agent", () => {
     expect(response.status).toBe(400);
   });
 
-  it("does not invoke the executive agent for mutations", async () => {
-    const execute = vi.spyOn(executiveAgent, "execute");
-    const response = await POST(request(JSON.stringify({
-      type: "github.createIssue",
-      payload: { title: "must not execute" },
-    }), `Bearer ${TOKEN}`));
-    expect(response.status).toBe(400);
-    expect(execute).not.toHaveBeenCalled();
-    execute.mockRestore();
+  it("denies mutations before any connector is invoked", async () => {
+    const original = connectorRegistry.get("github");
+    const execute = vi.fn(async () => ({ ok: true }));
+    const connector: Connector = { name: "github", execute };
+    connectorRegistry.register(connector);
+    try {
+      const response = await POST(request(JSON.stringify({
+        type: "github.createIssue",
+        payload: { title: "must not execute" },
+      }), `Bearer ${TOKEN}`));
+      expect(response.status).toBe(400);
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      if (original) connectorRegistry.register(original);
+    }
   });
 
-  it("routes the approved read-only action to the real executive agent", async () => {
-    const execute = vi.spyOn(executiveAgent, "execute").mockResolvedValue({ ok: true, repository: "test" });
-    const response = await POST(request(JSON.stringify({ type: "github.repo" }), `Bearer ${TOKEN}`));
-    expect(response.status).toBe(200);
-    expect(execute).toHaveBeenCalledOnce();
-    expect(execute).toHaveBeenCalledWith("github.repo", undefined);
-    await expect(response.json()).resolves.toMatchObject({
-      decision: { allowed: true, route: "github.repo" },
-      result: { ok: true, repository: "test" },
-    });
-    execute.mockRestore();
+  it("executes the approved action through API -> ExecutiveAgent -> Router -> ConnectorManager -> PolicyEngine", async () => {
+    const original = connectorRegistry.get("github");
+    const execute = vi.fn(async () => ({ ok: true, repository: "test" }));
+    const connector: Connector = { name: "github", execute };
+    connectorRegistry.register(connector);
+    try {
+      const response = await POST(request(JSON.stringify({ type: "github.repo" }), `Bearer ${TOKEN}`));
+      expect(response.status).toBe(200);
+      expect(execute).toHaveBeenCalledOnce();
+      expect(execute).toHaveBeenCalledWith("repo", undefined);
+      await expect(response.json()).resolves.toMatchObject({
+        decision: { allowed: true, route: "github.repo" },
+        result: { ok: true, repository: "test" },
+      });
+    } finally {
+      if (original) connectorRegistry.register(original);
+    }
   });
 
   it("does not cache authorization-dependent responses", async () => {
