@@ -70,6 +70,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/engineering/migrations/001-governance-ledger.sql
           psql -v ON_ERROR_STOP=1 -f docs/engineering/migrations/002-governance-evidence-integrity.sql
           psql -v ON_ERROR_STOP=1 -f tests/integration/governance-ledger.integration.sql
+          bash tests/integration/governance-ledger-concurrency.sh
       - name: Build
         run: npm run build
       - name: Audit dependencies
