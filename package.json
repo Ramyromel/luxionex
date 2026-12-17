@@ -21,7 +21,8 @@
     "next": "^16.2.9",
     "openai": "^6.45.0",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "@neondatabase/serverless": "1.2.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
