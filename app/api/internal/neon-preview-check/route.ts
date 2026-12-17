@@ -82,7 +82,7 @@ export async function GET(req: Request) {
 
     const checks = {
       expectedDatabase: row.current_database === "neondb",
-      expectedRole: row.current_user === "luxionex_preview",
+      expectedRole: row.current_user === "luxionex_preview_login",
       expectedSchema: row.current_schema === "public",
       inheritedAppRole: row.app_role_member === true,
       noPublicCreate: row.public_create === false,
