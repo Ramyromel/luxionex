@@ -3,6 +3,7 @@
 **Status date:** 2026-12-17  
 **Baseline PR:** [#11](https://github.com/Ramyromel/luxionex/pull/11)  
 **Remediation branch:** `fix/governance-ledger-hardening`  
+**Verified remediation commit:** `9441e70d3ce194acbcf1527568c7af9b33a52a29`  
 **Remediation scope:** application code, additive SQL migration, and CI integration tests.  
 **Production:** unchanged. No production credentials, migrations, or environment variables were changed.
 
@@ -12,7 +13,7 @@ The prior Preview deployment `dpl_BnWuuVG2BJpdgtqUSsdxmqyYK4Fv` was reported REA
 
 The branch-scoped encrypted Preview variables `DATABASE_URL` and `LUXIONEX_DB_PROBE_TOKEN` were previously confirmed present without decrypting their values. Their presence and a 401 response are not proof that the Neon connection succeeds.
 
-## Implemented in remediation branch — pending CI
+## Implemented and CI-verified in remediation branch
 
 - A shared `MIN_BEARER_TOKEN_LENGTH` constant now governs Agent, Trace, and Preview probe authentication.
 - Evidence hashes are versioned. Existing version-1 rows retain their original verification algorithm; new version-2 rows hash both the event and all denormalized metadata fields (event type, request ID, actor ID, action ID, resource, and payload digest). This avoids invalidating a pre-existing ledger during migration.
@@ -20,12 +21,12 @@ The branch-scoped encrypted Preview variables `DATABASE_URL` and `LUXIONEX_DB_PR
 - An additive migration `002-governance-evidence-integrity.sql` rejects event/column metadata disagreement at the database boundary.
 - Evidence-head conflicts receive at most three bounded retries. Exhaustion during outcome recording returns the explicit `EVIDENCE_OUTCOME_INDETERMINATE` error; non-conflict database failures are not retried.
 - Nonce rows are retained by default. A privileged, non-PUBLIC maintenance function supports pruning only beyond a conservative 24-hour window; the application role receives no execute permission.
-- CI now provisions PostgreSQL 17, applies both migrations, tests atomic approval/nonce/evidence behavior and metadata mismatch rejection, and launches 20 concurrent consumers to assert exactly one approval consumption.
+- CI run [50073051970](https://github.com/Ramyromel/luxionex/actions/runs/50073051970) completed successfully for commit `9441e70d3ce194acbcf1527568c7af9b33a52a29`: npm ci, ESLint, TypeScript, Vitest, PostgreSQL 17 migrations and integration tests (including 20 concurrent consumers), Next.js build, and npm audit all passed.
 - A baseline Content-Security-Policy is applied alongside the existing security headers.
 
 ## Not yet verified
 
-- The remediation branch has not yet completed GitHub Actions. The PostgreSQL tests are authored but must pass on the exact pushed commit before being called verified.
+- **VERIFIED:** GitHub Actions run `50073051970` passed all substantive CI steps on exact remediation commit `9441e70d3ce194acbcf1527568c7af9b33a52a29`, including the PostgreSQL 17 integration and concurrency suite.
 - Migration 002 has **not** been applied to the Neon validation branch. It must be reviewed and tested in CI first, then applied only to the isolated validation branch with a privileged migration role.
 - Vercel Preview → Neon live connectivity remains **UNVERIFIED**. The protected probe must return `connected: true`, `verified: true`, and all eight checks passing from a deployment built from the remediation commit.
 - No governed mutation is integrated into the Agent API. `MUTATION_EXECUTION_ENABLED` remains the immutable literal `false`.
