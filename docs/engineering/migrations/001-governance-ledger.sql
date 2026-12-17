@@ -1,9 +1,10 @@
 -- LUXIONEX governance ledger schema for Neon PostgreSQL.
 -- Apply with a privileged migration role, never from a public request handler.
--- Mutating execution remains disabled until this schema, keys, and runtime path
--- are independently verified in the target environment.
+-- This migration is additive and does not modify Neon Auth objects.
+-- Mutating execution must remain disabled until runtime credentials, actor
+-- enrollment, independent review, and production verification are complete.
 
-CREATE TABLE IF NOT EXISTS governance_actors (
+CREATE TABLE IF NOT EXISTS public.governance_actors (
   actor_id TEXT PRIMARY KEY,
   key_id TEXT NOT NULL UNIQUE,
   public_key_pem TEXT NOT NULL,
@@ -14,9 +15,9 @@ CREATE TABLE IF NOT EXISTS governance_actors (
   revoked_at TIMESTAMPTZ
 );
 
-CREATE TABLE IF NOT EXISTS governance_approvals (
+CREATE TABLE IF NOT EXISTS public.governance_approvals (
   approval_id TEXT PRIMARY KEY,
-  approver_actor_id TEXT NOT NULL REFERENCES governance_actors(actor_id),
+  approver_actor_id TEXT NOT NULL REFERENCES public.governance_actors(actor_id),
   approver_key_id TEXT NOT NULL,
   request_id TEXT NOT NULL,
   action_id TEXT NOT NULL,
@@ -30,15 +31,15 @@ CREATE TABLE IF NOT EXISTS governance_approvals (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS governance_identity_nonces (
-  actor_id TEXT NOT NULL REFERENCES governance_actors(actor_id),
+CREATE TABLE IF NOT EXISTS public.governance_identity_nonces (
+  actor_id TEXT NOT NULL REFERENCES public.governance_actors(actor_id),
   nonce TEXT NOT NULL,
   request_id TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (actor_id, nonce)
 );
 
-CREATE TABLE IF NOT EXISTS governance_evidence (
+CREATE TABLE IF NOT EXISTS public.governance_evidence (
   seq BIGSERIAL PRIMARY KEY,
   evidence_id UUID NOT NULL UNIQUE,
   event_type TEXT NOT NULL,
@@ -53,23 +54,23 @@ CREATE TABLE IF NOT EXISTS governance_evidence (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS governance_evidence_head (
+CREATE TABLE IF NOT EXISTS public.governance_evidence_head (
   singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton = TRUE),
   last_seq BIGINT NOT NULL DEFAULT 0,
   last_hash CHAR(64) NOT NULL
 );
 
-INSERT INTO governance_evidence_head (singleton, last_seq, last_hash)
+INSERT INTO public.governance_evidence_head (singleton, last_seq, last_hash)
 VALUES (TRUE, 0, repeat('0', 64))
 ON CONFLICT (singleton) DO NOTHING;
 
 CREATE INDEX IF NOT EXISTS governance_approvals_lookup
-  ON governance_approvals (request_id, action_id, consumed_at, expires_at);
+  ON public.governance_approvals (request_id, action_id, consumed_at, expires_at);
 
 CREATE INDEX IF NOT EXISTS governance_evidence_request
-  ON governance_evidence (request_id, seq);
+  ON public.governance_evidence (request_id, seq);
 
-CREATE OR REPLACE FUNCTION append_governance_evidence(
+CREATE OR REPLACE FUNCTION public.append_governance_evidence(
   p_evidence_id UUID,
   p_event_type TEXT,
   p_request_id TEXT,
@@ -83,14 +84,14 @@ CREATE OR REPLACE FUNCTION append_governance_evidence(
 ) RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $function$
 DECLARE
-  v_head governance_evidence_head%ROWTYPE;
+  v_head public.governance_evidence_head%ROWTYPE;
   v_seq BIGINT;
 BEGIN
   SELECT * INTO v_head
-  FROM governance_evidence_head
+  FROM public.governance_evidence_head
   WHERE singleton = TRUE
   FOR UPDATE;
 
@@ -98,7 +99,7 @@ BEGIN
     RAISE EXCEPTION 'EVIDENCE_HEAD_CONFLICT';
   END IF;
 
-  INSERT INTO governance_evidence (
+  INSERT INTO public.governance_evidence (
     evidence_id, event_type, request_id, actor_id, action_id, resource,
     payload_digest, previous_hash, entry_hash, event
   ) VALUES (
@@ -106,7 +107,7 @@ BEGIN
     p_payload_digest, p_previous_hash, p_entry_hash, p_event
   ) RETURNING seq INTO v_seq;
 
-  UPDATE governance_evidence_head
+  UPDATE public.governance_evidence_head
   SET last_seq = v_seq, last_hash = p_entry_hash
   WHERE singleton = TRUE;
 
@@ -114,9 +115,7 @@ BEGIN
 END;
 $function$;
 
-DROP FUNCTION IF EXISTS prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB);
-
-CREATE OR REPLACE FUNCTION prepare_governed_execution(
+CREATE OR REPLACE FUNCTION public.prepare_governed_execution(
   p_actor_id TEXT,
   p_actor_key_id TEXT,
   p_identity_nonce TEXT,
@@ -134,17 +133,17 @@ CREATE OR REPLACE FUNCTION prepare_governed_execution(
 ) RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $function$
 DECLARE
-  v_approval governance_approvals%ROWTYPE;
-  v_actor governance_actors%ROWTYPE;
-  v_approver governance_actors%ROWTYPE;
-  v_head governance_evidence_head%ROWTYPE;
+  v_approval public.governance_approvals%ROWTYPE;
+  v_actor public.governance_actors%ROWTYPE;
+  v_approver public.governance_actors%ROWTYPE;
+  v_head public.governance_evidence_head%ROWTYPE;
   v_seq BIGINT;
 BEGIN
   SELECT * INTO v_actor
-  FROM governance_actors
+  FROM public.governance_actors
   WHERE actor_id = p_actor_id AND key_id = p_actor_key_id
   FOR SHARE;
 
@@ -152,11 +151,11 @@ BEGIN
     RAISE EXCEPTION 'IDENTITY_REVOKED_OR_SCOPE_CHANGED';
   END IF;
 
-  INSERT INTO governance_identity_nonces (actor_id, nonce, request_id)
+  INSERT INTO public.governance_identity_nonces (actor_id, nonce, request_id)
   VALUES (p_actor_id, p_identity_nonce, p_request_id);
 
   SELECT * INTO v_approval
-  FROM governance_approvals
+  FROM public.governance_approvals
   WHERE approval_id = p_approval_id
   FOR UPDATE;
 
@@ -174,7 +173,7 @@ BEGIN
   END IF;
 
   SELECT * INTO v_approver
-  FROM governance_actors
+  FROM public.governance_actors
   WHERE actor_id = v_approval.approver_actor_id AND key_id = p_approver_key_id
   FOR SHARE;
 
@@ -186,7 +185,7 @@ BEGIN
     RAISE EXCEPTION 'APPROVER_REVOKED_OR_SCOPE_CHANGED';
   END IF;
 
-  UPDATE governance_approvals
+  UPDATE public.governance_approvals
   SET consumed_at = now()
   WHERE approval_id = p_approval_id AND consumed_at IS NULL;
 
@@ -195,7 +194,7 @@ BEGIN
   END IF;
 
   SELECT * INTO v_head
-  FROM governance_evidence_head
+  FROM public.governance_evidence_head
   WHERE singleton = TRUE
   FOR UPDATE;
 
@@ -203,7 +202,7 @@ BEGIN
     RAISE EXCEPTION 'EVIDENCE_HEAD_CONFLICT';
   END IF;
 
-  INSERT INTO governance_evidence (
+  INSERT INTO public.governance_evidence (
     evidence_id, event_type, request_id, actor_id, action_id, resource,
     payload_digest, previous_hash, entry_hash, event
   ) VALUES (
@@ -211,7 +210,7 @@ BEGIN
     p_resource, p_payload_digest, p_previous_hash, p_entry_hash, p_event
   ) RETURNING seq INTO v_seq;
 
-  UPDATE governance_evidence_head
+  UPDATE public.governance_evidence_head
   SET last_seq = v_seq, last_hash = p_entry_hash
   WHERE singleton = TRUE;
 
@@ -219,29 +218,36 @@ BEGIN
 END;
 $function$;
 
--- Functions are not executable by PUBLIC. Grant execution only to the
--- dedicated application role after provisioning it and assigning the Vercel
--- database login to that role. Actor enrollment/revocation and approval
--- creation must use a separate privileged path.
+-- A non-login group role: the deployment login must be separately provisioned
+-- and explicitly granted membership after its identity has been verified.
 DO $block$
+DECLARE
+  v_can_login BOOLEAN;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'luxionex_app') THEN
+  SELECT rolcanlogin INTO v_can_login
+  FROM pg_catalog.pg_roles
+  WHERE rolname = 'luxionex_app';
+
+  IF NOT FOUND THEN
     CREATE ROLE luxionex_app NOLOGIN;
+  ELSIF v_can_login THEN
+    RAISE EXCEPTION 'LUXIONEX_APP_ROLE_MUST_NOT_BE_A_LOGIN';
   END IF;
 END;
 $block$;
 
-REVOKE ALL ON FUNCTION append_governance_evidence(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,CHAR,CHAR,JSONB) FROM PUBLIC;
-REVOKE ALL ON FUNCTION prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.append_governance_evidence(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,CHAR,CHAR,JSONB) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,TEXT,UUID,CHAR,CHAR,JSONB) FROM PUBLIC;
 
-REVOKE ALL ON governance_actors, governance_approvals, governance_identity_nonces,
-  governance_evidence, governance_evidence_head FROM PUBLIC;
+REVOKE ALL ON public.governance_actors, public.governance_approvals,
+  public.governance_identity_nonces, public.governance_evidence,
+  public.governance_evidence_head FROM PUBLIC;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO luxionex_app;
-GRANT SELECT ON governance_actors, governance_approvals,
-  governance_evidence, governance_evidence_head TO luxionex_app;
-GRANT EXECUTE ON FUNCTION append_governance_evidence(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,CHAR,CHAR,JSONB)
+GRANT SELECT ON public.governance_actors, public.governance_approvals,
+  public.governance_evidence, public.governance_evidence_head TO luxionex_app;
+GRANT EXECUTE ON FUNCTION public.append_governance_evidence(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,CHAR,CHAR,JSONB)
   TO luxionex_app;
-GRANT EXECUTE ON FUNCTION prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,UUID,CHAR,CHAR,JSONB)
+GRANT EXECUTE ON FUNCTION public.prepare_governed_execution(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,CHAR,TEXT,TEXT,UUID,CHAR,CHAR,JSONB)
   TO luxionex_app;
