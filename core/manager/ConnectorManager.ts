@@ -20,14 +20,21 @@ export class ConnectorManager {
     return connectorRegistry.list();
   }
 
-  async execute(connectorName: string, action: string, payload?: unknown): Promise<unknown> {
+  async execute(
+    connectorName: string,
+    action: string,
+    payload?: unknown,
+    expectedConnector?: Connector
+  ): Promise<unknown> {
     const connector = this.get(connectorName);
     if (!connector) {
       log.warn("Connector not found", { connector: connectorName, action });
       return { ok: false, error: "Connector not found.", reason: "CONNECTOR_NOT_FOUND" };
     }
+    if (expectedConnector && connector !== expectedConnector) {
+      return { ok: false, error: "Connector changed after preflight.", reason: "CONNECTOR_INSTANCE_CHANGED" };
+    }
 
-    // Every dispatch passes the same canonical registry and policy decision.
     const definition = getActionDefinition(connectorName, action);
     if (!definition) {
       return { ok: false, error: "Action is not registered.", reason: "ACTION_NOT_REGISTERED" };
@@ -39,7 +46,6 @@ export class ConnectorManager {
       return { ok: false, error: "Operation denied by policy.", reason: decision.reason };
     }
 
-    // Bind authorization to the exact registered action; never accept a bare allow boolean.
     if (decision.action.id !== definition.id ||
         decision.action.connector !== connectorName ||
         decision.action.action !== action) {
@@ -47,7 +53,12 @@ export class ConnectorManager {
       return { ok: false, error: "Policy decision is not bound to the requested action.", reason: "POLICY_DECISION_BINDING_MISMATCH" };
     }
 
-    // Do not log payloads; they may contain prompts, user data, or credentials.
+    // Recheck the connector instance after policy evaluation to prevent replacement races.
+    if (this.get(connectorName) !== connector ||
+        (expectedConnector && connector !== expectedConnector)) {
+      return { ok: false, error: "Connector changed during authorization.", reason: "CONNECTOR_INSTANCE_CHANGED" };
+    }
+
     log.debug("Executing policy-approved connector operation", { connector: connectorName, action, actionId: definition.id });
     return connector.execute(action, payload);
   }
