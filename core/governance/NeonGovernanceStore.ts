@@ -16,7 +16,7 @@ type IdRow = { evidence_id: string };
 type EvidenceMetadata = { eventType: string; requestId: string; actorId: string; actionId: string; resource: string; payloadDigest: string };
 type EvidenceRow = {
   previous_hash: string; entry_hash: string; event: Record<string, unknown> | string;
-  event_type: string; request_id: string; actor_id: string; action_id: string; resource: string; payload_digest: string;
+  event_type: string; request_id: string; actor_id: string; action_id: string; resource: string; payload_digest: string; hash_version: number;
 };
 type ActorRow = { actor_id: string; key_id: string; public_key_pem: string; status: ActorRecord["status"]; roles: string[]; scopes: string[] };
 type ApprovalRow = {
@@ -28,6 +28,10 @@ type ApprovalRow = {
 function hashEvidence(previousHash: string, metadata: EvidenceMetadata, event: Record<string, unknown>): string {
   return createHash("sha256").update(previousHash, "utf8").update("\n", "utf8")
     .update(canonicalJson({ metadata, event }), "utf8").digest("hex");
+}
+function hashLegacyEvidence(previousHash: string, event: Record<string, unknown>): string {
+  return createHash("sha256").update(previousHash, "utf8").update("\n", "utf8")
+    .update(canonicalJson(event), "utf8").digest("hex");
 }
 function isHeadConflict(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
@@ -42,7 +46,7 @@ export class NeonGovernanceStore implements GovernanceStore {
 
   async verifyEvidenceChain(): Promise<{ valid: boolean; entries: number }> {
     const [entries, heads] = await Promise.all([
-      this.sql.query<EvidenceRow>(`SELECT previous_hash, entry_hash, event, event_type, request_id, actor_id, action_id, resource, payload_digest FROM governance_evidence ORDER BY seq ASC LIMIT ${MAX_EVIDENCE_VERIFY_ROWS + 1}`, []),
+      this.sql.query<EvidenceRow>(`SELECT previous_hash, entry_hash, event, event_type, request_id, actor_id, action_id, resource, payload_digest, hash_version FROM governance_evidence ORDER BY seq ASC LIMIT ${MAX_EVIDENCE_VERIFY_ROWS + 1}`, []),
       this.sql.query<EvidenceHead>("SELECT last_hash FROM governance_evidence_head WHERE singleton = TRUE", []),
     ]);
     if (!heads[0]) throw new Error("EVIDENCE_HEAD_UNAVAILABLE");
@@ -54,7 +58,10 @@ export class NeonGovernanceStore implements GovernanceStore {
         eventType: row.event_type, requestId: row.request_id, actorId: row.actor_id,
         actionId: row.action_id, resource: row.resource, payloadDigest: row.payload_digest,
       };
-      const expectedHash = hashEvidence(previousHash, metadata, parseEvent(row.event));
+      const parsedEvent = parseEvent(row.event);
+      const expectedHash = row.hash_version === 1
+        ? hashLegacyEvidence(previousHash, parsedEvent)
+        : row.hash_version === 2 ? hashEvidence(previousHash, metadata, parsedEvent) : "";
       if (expectedHash !== row.entry_hash) return { valid: false, entries: entries.length };
       previousHash = row.entry_hash;
     }
