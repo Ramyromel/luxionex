@@ -15,7 +15,7 @@ The branch-scoped encrypted Preview variables `DATABASE_URL` and `LUXIONEX_DB_PR
 ## Implemented in remediation branch — pending CI
 
 - A shared `MIN_BEARER_TOKEN_LENGTH` constant now governs Agent, Trace, and Preview probe authentication.
-- The evidence hash now covers both the event and all denormalized ledger metadata fields: event type, request ID, actor ID, action ID, resource, and payload digest.
+- Evidence hashes are versioned. Existing version-1 rows retain their original verification algorithm; new version-2 rows hash both the event and all denormalized metadata fields (event type, request ID, actor ID, action ID, resource, and payload digest). This avoids invalidating a pre-existing ledger during migration.
 - Evidence verification reads those columns and reconstructs the same canonical hash input.
 - An additive migration `002-governance-evidence-integrity.sql` rejects event/column metadata disagreement at the database boundary.
 - Evidence-head conflicts receive at most three bounded retries. Exhaustion during outcome recording returns the explicit `EVIDENCE_OUTCOME_INDETERMINATE` error; non-conflict database failures are not retried.
