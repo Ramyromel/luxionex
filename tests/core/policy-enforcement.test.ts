@@ -5,6 +5,7 @@ import { ConnectorManager } from "@/core/manager/ConnectorManager";
 import { connectorRegistry } from "@/core/registry/connectors";
 import { policyEngine } from "@/core/governance/PolicyEngine";
 import { MUTATION_EXECUTION_ENABLED } from "@/core/governance/MutationGate";
+import { router } from "@/core/router";
 import { githubServiceV2 } from "@/core/services/github/GitHubServiceV2";
 
 describe("canonical connector policy enforcement", () => {
@@ -57,6 +58,19 @@ describe("canonical connector policy enforcement", () => {
     await expect(githubServiceV2.execute("createIssue", { title: "direct bypass attempt" })).resolves.toMatchObject({
       success: false,
     });
+  });
+
+  it("routes camelCase mutation identifiers to policy and denies them before connector execution", async () => {
+    const original = connectorRegistry.get("github");
+    const execute = vi.fn(async () => ({ ok: true }));
+    connectorRegistry.register({ name: "github", execute });
+    try {
+      const result = await router.dispatch("github.createIssue", { title: "blocked" });
+      expect(result).toMatchObject({ ok: false, reason: "MUTATING_EXECUTION_DISABLED" });
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      if (original) connectorRegistry.register(original);
+    }
   });
 
   it("does not dispatch an unregistered action", async () => {
