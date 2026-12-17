@@ -10,7 +10,7 @@ function hash(previousHash: string, meta = metadata, value = event): string {
   return createHash("sha256").update(previousHash).update("\n").update(canonicalJson({ metadata: meta, event: value })).digest("hex");
 }
 function evidenceRow(overrides: Record<string, unknown> = {}) {
-  return { previous_hash: ZERO, entry_hash: hash(ZERO), event, event_type: metadata.eventType,
+  return { previous_hash: ZERO, entry_hash: hash(ZERO), hash_version: 2, event, event_type: metadata.eventType,
     request_id: metadata.requestId, actor_id: metadata.actorId, action_id: metadata.actionId,
     resource: metadata.resource, payload_digest: metadata.payloadDigest, ...overrides };
 }
@@ -31,6 +31,18 @@ describe("Neon governance evidence adapter", () => {
       const result = await new NeonGovernanceStore(sqlForVerification(changed)).verifyEvidenceChain();
       expect(result).toEqual({ valid: false, entries: 1 });
     });
+
+  it("continues to verify legacy version-1 entries during the additive migration", async () => {
+    const legacyHash = createHash("sha256").update(ZERO).update("\n").update(canonicalJson(event)).digest("hex");
+    const legacy = evidenceRow({ hash_version: 1, entry_hash: legacyHash });
+    const result = await new NeonGovernanceStore(sqlForVerification(legacy, legacyHash)).verifyEvidenceChain();
+    expect(result).toEqual({ valid: true, entries: 1 });
+  });
+
+  it("rejects unknown evidence hash versions", async () => {
+    const result = await new NeonGovernanceStore(sqlForVerification(evidenceRow({ hash_version: 99 }))).verifyEvidenceChain();
+    expect(result).toEqual({ valid: false, entries: 1 });
+  });
 
   it("detects tampering in the event payload", async () => {
     const changedEvent = { ...event, requestId: "attacker-request" };
