@@ -1,4 +1,4 @@
-import { isAuthorizedBearer } from "@/core/security/api-auth";
+import { isAuthorizedBearer, MIN_BEARER_TOKEN_LENGTH } from "@/core/security/api-auth";
 import { readBoundedText } from "@/core/security/bounded-request";
 
 export const runtime = "nodejs";
@@ -13,7 +13,6 @@ type TraceEntry = {
 
 const MAX_BODY_BYTES = 4 * 1024;
 const MAX_ENTRIES = 100;
-const MIN_API_TOKEN_LENGTH = 32;
 const traceBuffer: TraceEntry[] = [];
 
 function json(body: unknown, init?: ResponseInit): Response {
@@ -26,13 +25,13 @@ function json(body: unknown, init?: ResponseInit): Response {
 function authorized(req: Request): boolean {
   const token = process.env.LUXIONEX_API_TOKEN ?? "";
   return (
-    token.length >= MIN_API_TOKEN_LENGTH &&
+    token.length >= MIN_BEARER_TOKEN_LENGTH &&
     isAuthorizedBearer(req.headers.get("authorization"), token)
   );
 }
 
 function apiConfigured(): boolean {
-  return (process.env.LUXIONEX_API_TOKEN ?? "").length >= MIN_API_TOKEN_LENGTH;
+  return (process.env.LUXIONEX_API_TOKEN ?? "").length >= MIN_BEARER_TOKEN_LENGTH;
 }
 
 export async function POST(req: Request) {
