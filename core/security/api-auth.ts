@@ -10,7 +10,7 @@ export function isAuthorizedBearer(
     return false;
   }
 
-  const match = /^Bearer\\s+([^\\s]+)$/i.exec(authorization);
+  const match = /^Bearer\s+([^\s]+)$/i.exec(authorization);
   if (!match) return false;
 
   const expectedDigest = createHash("sha256").update(expectedToken).digest();
