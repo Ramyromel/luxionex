@@ -34,7 +34,7 @@ describe("connector execution policy", () => {
       connector: "openai",
       action: "chat",
       payload: { message: "hello" },
-    })).resolves.toEqual({ allow: true });
+    })).resolves.toEqual({ allow: true, actionId: "openai.chat" });
 
     await expect(decisionEngine.evaluate({
       connector: "openai",

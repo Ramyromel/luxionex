@@ -32,7 +32,7 @@ function request(authorization?: string) {
 describe("GET /api/internal/neon-preview-check", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL_ENV", "preview");
-    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "fix/governance-portal-conflicts");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "fix/governance-ledger-hardening");
     vi.stubEnv("LUXIONEX_DB_PROBE_TOKEN", TOKEN);
     vi.stubEnv("DATABASE_URL", "postgresql://preview.invalid/neondb");
     query.mockReset();
@@ -85,7 +85,7 @@ describe("GET /api/internal/neon-preview-check", () => {
       connected: true,
       verified: true,
       environment: "preview",
-      branch: "fix/governance-portal-conflicts",
+      branch: "fix/governance-ledger-hardening",
       checks: {
         expectedDatabase: true,
         expectedRole: true,

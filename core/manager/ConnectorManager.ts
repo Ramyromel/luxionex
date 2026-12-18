@@ -149,6 +149,19 @@ export class ConnectorManager {
       };
     }
 
+    // Require a positive decision bound to the exact action registered for
+    // this connector. A boolean allow without the matching action ID is not
+    // sufficient authorization to dispatch.
+    const registeredAction = getActionDefinition(connectorName, action);
+    if (!registeredAction || policy.actionId !== registeredAction.id) {
+      log.error("Policy decision/action binding mismatch", { connector: connectorName, action });
+      return {
+        ok: false,
+        error: "Policy decision is not bound to the requested action.",
+        reason: "POLICY_DECISION_BINDING_MISMATCH",
+      };
+    }
+
     // Recheck after the asynchronous policy evaluation to close the registry
     // replacement race between preflight and invocation.
     if (this.get(connectorName) !== connector) {

@@ -6,11 +6,15 @@ export type DecisionContext = {
   payload?: unknown;
 };
 
-export type DecisionResult = {
-  allow: boolean;
-  reason?: string;
-  actionId?: string;
-};
+export type DecisionResult =
+  | {
+      allow: true;
+      actionId: string;
+    }
+  | {
+      allow: false;
+      reason: string;
+    };
 
 export class DecisionEngine {
   async evaluate(ctx: DecisionContext): Promise<DecisionResult> {
@@ -19,7 +23,8 @@ export class DecisionEngine {
       return { allow: false, reason: policy.reason };
     }
 
-    return { allow: true };
+    // Bind the authorization result to the exact immutable registry action.
+    return { allow: true, actionId: policy.action.id };
   }
 }
 
