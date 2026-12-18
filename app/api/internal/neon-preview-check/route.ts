@@ -6,7 +6,7 @@ import { createNeonSqlClient } from "@/core/governance/NeonClient";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const EXPECTED_BRANCH = "fix/governance-ledger-hardening";
+const EXPECTED_BRANCH = "feat/vercel-oidc-neon-preview-probe";
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: {
