@@ -129,7 +129,9 @@ export class Runtime {
       const missing = preflight.find(({ connector }) => !connector);
 
       if (denied || missing) {
-        const reason = denied?.policy.reason ?? "Connector not found";
+        const reason = denied && !denied.policy.allow
+          ? denied.policy.reason
+          : "Connector not found";
         log.warn("Plan rejected during preflight", { planId, reason });
         await this.emitTelemetry("runtime.blocked", { planId });
         return {
