@@ -1,15 +1,16 @@
 import "server-only";
 import { isAuthorizedBearer, MIN_BEARER_TOKEN_LENGTH } from "@/core/security/api-auth";
+import { isTrustedVercelPreviewRequest } from "@/core/security/vercel-oidc";
 import { createNeonSqlClient } from "@/core/governance/NeonClient";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const EXPECTED_BRANCH = "fix/governance-ledger-hardening";
+const EXPECTED_BRANCH = "feat/vercel-oidc-neon-preview-probe";
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: {
-    "Cache-Control": "no-store, max-age=0", "Vary": "Authorization", "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store, max-age=0", "Vary": "Authorization, x-vercel-oidc-token", "X-Content-Type-Options": "nosniff",
   } });
 }
 
@@ -17,13 +18,14 @@ export async function GET(req: Request) {
   if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== EXPECTED_BRANCH) {
     return json({ error: "Not found." }, 404);
   }
+  if (!process.env.DATABASE_URL) return json({ error: "Preview database probe is not configured." }, 503);
+
+  const oidcAuthorized = await isTrustedVercelPreviewRequest(req.headers.get("x-vercel-oidc-token"));
   const probeToken = process.env.LUXIONEX_DB_PROBE_TOKEN ?? "";
-  if (probeToken.length < MIN_BEARER_TOKEN_LENGTH || !process.env.DATABASE_URL) {
-    return json({ error: "Preview database probe is not configured." }, 503);
-  }
-  if (!isAuthorizedBearer(req.headers.get("authorization"), probeToken)) {
-    return json({ error: "Unauthorized." }, 401);
-  }
+  const legacyAuthorized = probeToken.length >= MIN_BEARER_TOKEN_LENGTH
+    && isAuthorizedBearer(req.headers.get("authorization"), probeToken);
+  if (!oidcAuthorized && !legacyAuthorized) return json({ error: "Unauthorized." }, 401);
+
   try {
     const db = createNeonSqlClient();
     type ProbeRow = { current_user: string; current_database: string; current_schema: string; app_role_member: boolean; public_create: boolean; actors_select: boolean; direct_write_privileges: boolean; governed_functions_executable: boolean };
@@ -44,7 +46,7 @@ export async function GET(req: Request) {
       noDirectWrites: row.direct_write_privileges === false, governedFunctions: row.governed_functions_executable === true,
     };
     const passed = Object.values(checks).every(Boolean);
-    return json({ connected: true, verified: passed, environment: "preview", branch: EXPECTED_BRANCH, checks }, passed ? 200 : 503);
+    return json({ connected: true, verified: passed, environment: "preview", branch: EXPECTED_BRANCH, authentication: oidcAuthorized ? "vercel_oidc" : "legacy_bearer", checks }, passed ? 200 : 503);
   } catch {
     return json({ error: "Preview database connection or privilege verification failed." }, 503);
   }
