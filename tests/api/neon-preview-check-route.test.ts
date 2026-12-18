@@ -33,6 +33,7 @@ describe("GET /api/internal/neon-preview-check", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL_ENV", "preview");
     vi.stubEnv("VERCEL_GIT_COMMIT_REF", "fix/governance-ledger-hardening");
+    vi.stubEnv("LUXIONEX_PROBE_BRANCH", "fix/governance-ledger-hardening");
     vi.stubEnv("LUXIONEX_DB_PROBE_TOKEN", TOKEN);
     vi.stubEnv("DATABASE_URL", "postgresql://preview.invalid/neondb");
     query.mockReset();
@@ -48,6 +49,13 @@ describe("GET /api/internal/neon-preview-check", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it("is hidden when the allowed Preview branch is not configured", async () => {
+    vi.stubEnv("LUXIONEX_PROBE_BRANCH", "");
+    const response = await GET(request(AUTH));
+    expect(response.status).toBe(404);
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("is hidden on a different Preview branch", async () => {
     vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
     const response = await GET(request(AUTH));
@@ -58,7 +66,7 @@ describe("GET /api/internal/neon-preview-check", () => {
   it("fails closed when the token is missing or too short", async () => {
     vi.stubEnv("LUXIONEX_DB_PROBE_TOKEN", "short");
     const response = await GET(request(AUTH));
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(401);
     expect(query).not.toHaveBeenCalled();
   });
 
@@ -66,6 +74,17 @@ describe("GET /api/internal/neon-preview-check", () => {
     vi.stubEnv("DATABASE_URL", "");
     const response = await GET(request(AUTH));
     expect(response.status).toBe(503);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("ignores Vercel-injected and custom OIDC headers", async () => {
+    const req = new Request("http://localhost/api/internal/neon-preview-check", {
+      headers: {
+        "x-vercel-oidc-token": "a.b.c",
+        "x-luxionex-oidc-token": "a.b.c",
+      },
+    });
+    expect((await GET(req)).status).toBe(401);
     expect(query).not.toHaveBeenCalled();
   });
 
